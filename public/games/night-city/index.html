@@ -84,6 +84,11 @@ html,body{margin:0;height:100%;overflow:hidden;background:#07050a;color:#eee;fon
 #coopStatus{font-size:14px;color:#cfd8e8;margin-top:8px;line-height:1.6}
 #coopStatus .code{font-size:24px;letter-spacing:6px;color:#7fd0ff}
 #coopStatus .wait{color:#a99}
+#cheatBody h3{margin:16px 0 6px;color:#5dff7a;letter-spacing:4px;font-size:15px}
+.cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:4px 12px;font-size:14px;color:#ddd;margin:6px 0}
+.ctog{cursor:pointer;display:flex;align-items:center;gap:7px}
+.cbtns .btn.sm{margin:4px 6px 4px 0;font-size:13px;padding:5px 12px;letter-spacing:2px}
+.cbtns .btn:disabled{cursor:not-allowed}
 .mk.red .d{border-color:#ff6b6b;background:rgba(255,40,40,.35);box-shadow:0 0 10px #f00}
 #downed{position:absolute;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;background:rgba(80,0,0,.35);font-size:44px;letter-spacing:8px;text-shadow:0 0 20px #f00}
 #downed small{font-size:16px;letter-spacing:2px}
@@ -276,13 +281,11 @@ h3{margin:4px 0 8px;font-weight:400;letter-spacing:4px;color:#e0c9a0;font-size:1
 </div>
 
 <div id="scrCheats" class="screen hidden">
-  <div class="panel" style="width:min(560px,94vw)">
+  <div class="panel" style="width:min(820px,96vw)">
     <div class="title" style="font-size:56px;color:#5dff7a;text-shadow:0 0 18px #1a8a2a">CHEATS</div>
-    <div class="sub">You found the secret menu. Settings are saved in this browser.</div>
-    <div class="set"><label>Damage multiplier</label><input type="range" id="cDmg" min="1" max="20" step="0.5"><span id="vDmg"></span></div>
-    <div class="set"><label>Luck multiplier</label><input type="range" id="cLuck" min="1" max="10" step="0.5"><span id="vLuck"></span></div>
-    <p class="note" style="margin:0 0 6px 160px">Luck: more power-up drops, better guns and fewer moves from the supply crate.</p>
-    <div class="set"><label>Super aim assist</label><input type="checkbox" id="cAim"><span style="width:auto;text-align:left;color:#a49bb3">locks onto heads while you aim or fire</span></div>
+    <div class="sub">You found the secret menu. Open it any time from the pause screen by typing brains.</div>
+    <div id="cheatBody"></div>
+    <div id="cheatMsg" style="height:18px;color:#5dff7a;font-size:13px;letter-spacing:1px;margin-top:8px"></div>
     <button class="btn" id="cBack">Back</button> <button class="btn alt sm" id="cReset">Reset all</button>
   </div>
 </div>
@@ -4056,7 +4059,7 @@ function updateZombies(dt) {
     // attack
     const pdist = Math.hypot(pp.x - z.x, pp.z - z.z), dyP = Math.abs(pp.y - z.y);
     z.atkCD -= dt;
-    let mv = z.speed;
+    let mv = CHEAT.freeze ? 0 : z.speed;
     if (z.atkT >= 0) {
       z.atkT += dt; mv *= 0.15;
       if (z.atkT > 0.38 && !z.hitDone) {
@@ -4065,7 +4068,7 @@ function updateZombies(dt) {
         sndSwipe(_zh.set(z.x, z.y + 1, z.z));
       }
       if (z.atkT > 0.85) { z.atkT = -1; z.atkCD = z.kind === 'brute' ? 1.6 : 1.0; }
-    } else if (!bt && pdist < 1.45 * z.scale && dyP < 1.5 && z.atkCD <= 0 && pState === 'alive') {
+    } else if (!bt && pdist < 1.45 * z.scale && dyP < 1.5 && z.atkCD <= 0 && pState === 'alive' && !CHEAT.freeze) {
       z.atkT = 0; z.hitDone = false;
       if (Math.random() < 0.35) zVoice(z.chestW, z.kind === 'brute' ? 'brute' : 'attack', z.voiceP * (z.kind === 'bride' ? 1.8 : z.kind === 'bloater' ? 0.7 : 1), 1, zTag(z));
     }
@@ -4566,11 +4569,11 @@ function updatePlayer(dt) {
   // ---- jump
   if (inp.jump) {
     // slide-jump: keep the slide's momentum and stay sprinting if forward is held, so slide > jump > slide chains
-    if (P.slideT > 0 && P.grounded) { P.slideT = 0; P.stance = 'stand'; P.vel.y = 5.6; P.grounded = false; P.sprint = inp.moveY > 0.3; P.slideQueued = false; sndStep(0.15); }
+    if (P.slideT > 0 && P.grounded) { P.slideT = 0; P.stance = 'stand'; P.vel.y = 5.6 * CHEAT.jump; P.grounded = false; P.sprint = inp.moveY > 0.3; P.slideQueued = false; sndStep(0.15); }
     else if (tryMantle(true)) { }
     else if (P.stance === 'prone') P.stance = 'crouch';
     else if (P.stance === 'crouch') P.stance = 'stand';
-    else if (P.grounded) { P.vel.y = 6.2; P.grounded = false; sndStep(0.15); }
+    else if (P.grounded) { P.vel.y = 6.2 * CHEAT.jump; P.grounded = false; sndStep(0.15); }
   }
   if (!P.grounded && inp.moveY > 0.5 && P.vel.y < 3) tryMantle(false);
   // ---- horizontal
@@ -4589,13 +4592,14 @@ function updatePlayer(dt) {
     let spd = (P.sprint ? MOVE.sprint : MOVE.walk) * fm;
     if (P.stance === 'crouch') spd = MOVE.crouch * fm; else if (P.stance === 'prone') spd = MOVE.prone * fm;
     if (w) spd *= WDEF[w.id].move;
+    spd *= CHEAT.speed;
     spd *= lerp(1, fleet ? 0.68 : 0.55, ws.adsT);
     if (ws.cook >= 0) spd *= 0.9;
     const tx = wx2 * spd, tz = wz2 * spd, k = P.grounded ? 13 : 2.2;
     P.vel.x = damp(P.vel.x, tx, k, dt); P.vel.z = damp(P.vel.z, tz, k, dt);
   }
   // ---- integrate
-  P.vel.y -= 20 * dt;
+  P.vel.y -= 20 * dt * CHEAT.grav;
   const hgt = P.slideT > 0 ? 1.1 : HEIGHT[P.stance];
   let nx = P.pos.x + P.vel.x * dt, nz = P.pos.z + P.vel.z * dt, ny = P.pos.y + P.vel.y * dt;
   [nx, nz] = collideP(nx, nz, P.pos.y, hgt);
@@ -4706,7 +4710,7 @@ function shotOrigin(out) {
 const _so = new V3(), _sd = new V3();
 function fireOnce() {
   const P = player, w = curW(), d = WDEF[w.id];
-  w.mag--;
+  w.mag--; if (CHEAT.ammo) w.mag++;
   const pellets = d.pellets || 1, moving = P.hspeed > 1.2;
   let spread = lerp(d.hip * (moving ? 1.45 : 1) * (P.grounded ? 1 : 2.2) * (P.stance === 'crouch' ? 0.8 : P.stance === 'prone' ? 0.6 : 1), d.ads, smooth(ws.adsT));
   if (P.sprint || P.slideT > 0) spread *= 1.2;
@@ -4749,6 +4753,7 @@ function fireOnce() {
   }
   if (hits.size) hitmarker(anyKill, anyHead);
   if (NET.on && !d.proj && d.cls !== 'wonder') { const e = firstImpact || _so.clone().addScaledVector(camFwd, 120); netSend({ t: 'sh', b: [r2(e.x), r2(e.y), r2(e.z)], w: w.id, u: w.upg | 0 }); }
+  if (CHEAT.boom && firstImpact) explode(firstImpact, 4.5, 900, { self: false, small: d.cls !== 'shotgun' && d.cls !== 'sniper' });
   const ex = w.upg && WDEF[w.id].upg.explosive;
   if (ex && firstImpact) explode(firstImpact, ex.r, ex.dmg, { self: false, small: true });
   // feedback
@@ -4791,7 +4796,7 @@ function stormFire(w) {
   hitmarker(true, false);
 }
 function damageZombie(z, dmg, head = false, src = 'gun') {
-  if (!REMOTE_HIT) dmg *= CHEAT.dmg;
+  if (!REMOTE_HIT) { dmg *= CHEAT.dmg; if (CHEAT.insta && z.alive) dmg = Math.max(dmg, z.hp + 1); }
   if (NET.guest) return guestDamage(z, dmg, head, src);
   if (!z.alive) return false;
   if (powerups.insta > 0 && z.kind !== 'brute') dmg = z.hp + 1;
@@ -4904,14 +4909,14 @@ function updateWeapons(dt) {
   if (P.slideT > 0 && !inp.fire) { }
   const rpm = d.rpm * (P.perks.has('over') ? 1.33 : 1) * wRpmMul(w);
   if (ws.burstLeft > 0) {
-    if (ws.fireCD <= 0 && w.mag > 0) { fireOnce(); ws.burstLeft--; ws.fireCD = ws.burstLeft ? 60 / rpm : d.burstDelay; }
+    if (ws.fireCD <= 0 && w.mag > 0) { fireOnce(); ws.burstLeft--; ws.fireCD = ws.burstLeft ? 60 / (rpm * CHEAT.rof) : d.burstDelay; }
     else if (w.mag <= 0) ws.burstLeft = 0;
     return;
   }
   if (wantFire && ws.fireCD <= 0) {
     if (w.mag <= 0) { if (w.reserve > 0) startReload(); else if (inp.firePressed) sndClick(0, 600, 0.4); return; }
-    if (d.burst) { ws.burstLeft = d.burst - 1; fireOnce(); ws.fireCD = 60 / rpm; }
-    else { fireOnce(); ws.fireCD = 60 / rpm; }
+    if (d.burst) { ws.burstLeft = d.burst - 1; fireOnce(); ws.fireCD = 60 / (rpm * CHEAT.rof); }
+    else { fireOnce(); ws.fireCD = 60 / (rpm * CHEAT.rof); }
     if (w.mag === 0 && w.reserve > 0) setTimeout(() => { if (curW() === w && gameState === 'play') startReload(); }, 250);
   }
 }
@@ -5942,7 +5947,7 @@ function updateQuest(dt) {
 
 // ---------------------------------------------------------------- player damage / down / end
 function damagePlayer(n, src) {
-  if (player.state !== 'alive' || player.god > 0 || (gameState !== 'play' && !(NET.on && gameState === 'paused'))) return;
+  if (player.state !== 'alive' || player.god > 0 || CHEAT.god || (gameState !== 'play' && !(NET.on && gameState === 'paused'))) return;
   player.hp -= n; player.lastHurt = NOW; sndHurt(); player.shake = Math.max(player.shake, 0.6);
   if (src) { const dx = player.pos.x - src.x, dz = player.pos.z - src.z, d = Math.hypot(dx, dz) || 1; player.vel.x += dx / d * 3; player.vel.z += dz / d * 3; }
   if (player.hp <= 0) { player.hp = 0; playerDown(); }
@@ -6171,6 +6176,7 @@ function adaptRes(dt) {
 }
 function step(dt) {
   stats.time += dt;
+  cheatPre(dt);
   if (inp.toggleView) player.tp = !player.tp;
   updatePlayer(dt);
   updateCamera(dt);
@@ -6179,7 +6185,7 @@ function step(dt) {
   updatePlayerModel(dt);
   updateSpawning(dt);
   updateZombies(dt);
-  netStep(dt);
+  netStep(dt); cheatTick(dt);
   updateProjectiles(dt);
   updateSouls(dt);
   updateCrate(dt); updateBench(dt); updateQuest(dt); updateHeli(dt); updateCraft(dt); updatePickups(dt);
@@ -6207,7 +6213,7 @@ function frame(now) {
   gatherInput(dt);
   if (gameState === 'play') {
     NOW += dt;
-    if (inp.pause) pauseGame(); else { step(dt); adaptRes(dt); }
+    if (inp.pause) pauseGame(); else { step(dt * CHEAT.time); adaptRes(dt); }
   } else if (gameState === 'paused') {
     if (NET.on) { netIdleInput(); NOW += dt; step(dt); }
     if (SL.open) { if (pbD(1)) closeSoundLab(); } else if (pbD(9) || pbD(0)) resumeGame(); else if (pbD(3)) enterDrone(false);
@@ -6597,6 +6603,18 @@ const NET = {
   ready: false, remoteReady: false, started: false, reviveT: 0,
 };
 const NET_PREFIX = 'deadwater-estate-';
+// TURN relay for when the two devices can't reach each other directly (strict routers,
+// client isolation on Wi-Fi, mobile data). The Metered API key stays on the server:
+// yearofmax.co.uk/api/turn (functions/api/turn.js in the site repo) fetches the
+// credentials with it and hands back only the ICE servers. Never put the key in here.
+const TURN_URL = 'https://yearofmax.co.uk/api/turn';
+async function iceServers() {
+  const base = [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun.cloudflare.com:3478' }];
+  if (!TURN_URL) return base;
+  try { const t = await (await fetch(TURN_URL)).json(); if (Array.isArray(t)) return base.concat(t); } catch (e) { console.warn('TURN fetch failed', e); }
+  return base;
+}
+const NET_FAIL = 'Could not reach your partner. Your two networks are blocking a direct connection, so the game needs a relay (TURN) server.';
 const NET_BLEED = 30, NET_REVIVE = 3;
 let REMOTE_HIT = false;
 const ZKINDS = ['walker', 'runner', 'sprinter', 'brute', 'elite', 'bloater', 'crawler', 'bride'];
@@ -6623,9 +6641,9 @@ async function hostCoop() {
   $('btnHost').disabled = $('btnJoin').disabled = true;
   coopStatus('Opening a room&hellip;');
   try {
-    const Peer = await loadPeer();
+    const Peer = await loadPeer(), ice = await iceServers();
     const tryOpen = () => new Promise((res, rej) => {
-      const code = makeCode(), p = new Peer(NET_PREFIX + code, { debug: 1 });
+      const code = makeCode(), p = new Peer(NET_PREFIX + code, { debug: 1, config: { iceServers: ice } });
       p.on('open', () => res([p, code]));
       p.on('error', e => { p.destroy(); rej(e); });
     });
@@ -6654,7 +6672,9 @@ async function joinCoop(code) {
   coopStatus('Connecting to room <b class=code>' + code + '</b>&hellip;');
   try {
     const Peer = await loadPeer();
-    const p = new Peer({ debug: 1 }); NET.peer = p; NET.guest = true; NET.code = code;
+    const ice = await iceServers();
+    const p = new Peer({ debug: 1, config: { iceServers: ice } }); NET.peer = p; NET.guest = true; NET.code = code;
+    setTimeout(() => { if (NET.peer === p && !NET.on) { coopStatus(NET_FAIL); try { p.destroy(); } catch (x) { } NET.peer = null; NET.guest = false; $('btnHost').disabled = $('btnJoin').disabled = false; } }, 15000);
     p.on('open', () => wireConn(p.connect(NET_PREFIX + code, { reliable: true, serialization: 'json' })));
     p.on('error', e => {
       console.error(e);
@@ -6676,6 +6696,7 @@ function wireConn(c) {
   c.on('data', onNet);
   c.on('close', onNetClose);
   c.on('error', e => console.warn('conn error', e));
+  c.on('iceStateChanged', st => { console.log('ice', st); if (st === 'failed' && !NET.on) coopStatus(NET_FAIL); });
 }
 function onNetClose() {
   if (!NET.on) return;
@@ -6815,6 +6836,8 @@ function handleNet(m) {
     case 'use': if (NET.host) { const it = interacts[m.i]; if (it && it.q) it.use(); } break;
     case 'rev': if (player.state === 'down' && player.bleed) { player.state = 'alive'; player.bleed = false; player.hp = player.maxHp; player.god = 2; notify('REVIVED', `${esc(NET.remote?.name || 'Your partner')} got you up`, 2); } break;
     case 'over': if (gameState !== 'over') gameOver(!!m.won); break;
+    case 'prank': gotPrank(m); break;
+    case 'cw': if (NET.host && m.k) { doWorldCheat(m.k, m.v, m.p ? { x: m.p[0], y: m.p[1], z: m.p[2] } : player.pos, true); if (m.k !== 'freeze') notify('CHEAT', `${esc(NET.remote?.name || 'Partner')}: ${cheatLabel(m.k)}`, 1.6); } break;
   }
 }
 // ---- guest: mirror the host's zombies
@@ -6938,6 +6961,10 @@ function zChoose(z) {
   const R = NET.remote;
   _zT.pos = player.pos; _zT.remote = false; _zT.state = player.state;
   if (!R || !R.got || !NET.on) return _zT;
+  if (NET.baitT > 0) {
+    if (NET.baitWho === 'remote' && R.state === 'alive') { _zT.pos = R.pos; _zT.remote = true; _zT.state = R.state; z.tgtR = true; return _zT; }
+    if (NET.baitWho === 'local' && player.state === 'alive') { z.tgtR = false; return _zT; }
+  }
   const dl = Math.hypot(player.pos.x - z.x, player.pos.z - z.z), dr = Math.hypot(R.pos.x - z.x, R.pos.z - z.z);
   const la = player.state === 'alive', ra = R.state === 'alive';
   let useR;
@@ -7019,14 +7046,19 @@ window.NET = NET;
 
 // ============================================================================
 // SECRET CHEATS: type "brains" on the main menu or the pause screen.
-// Damage multiplier, luck multiplier (power-up drops + crate odds), super aim assist.
+// Player cheats (local), world cheats (run by the host in co-op), loadout gifts,
+// and co-op pranks that land on your partner's screen.
 // Aim assist: a gentle bullet magnetism for everyone, or a hard lock with super aim.
 // ============================================================================
-const CHEAT = { dmg: 1, luck: 1, superAim: false };
+const CHEAT_DEF = { dmg: 1, luck: 1, superAim: false, god: false, ammo: false, insta: false, boom: false, rof: 1, speed: 1, moon: false, time: 1, bigHead: false, freeze: false };
+const CHEAT = { ...CHEAT_DEF };
 try { Object.assign(CHEAT, JSON.parse(localStorage.getItem('deadwater.cheats') || '{}')); } catch (e) { }
+CHEAT.freeze = false; CHEAT.time = 1;   // these two never carry over to a new session
 function saveCheats() { try { localStorage.setItem('deadwater.cheats', JSON.stringify(CHEAT)); } catch (e) { } }
+Object.defineProperty(CHEAT, 'jump', { get: () => CHEAT.moon ? 2.3 : 1, enumerable: false });
+Object.defineProperty(CHEAT, 'grav', { get: () => CHEAT.moon ? 0.3 : 1, enumerable: false });
 
-// pick the zombie the shot should bend toward; returns the aim point or null
+// ---------------------------------------------------------------- aim assist
 const _aaD = new V3(), _aaP = new V3();
 function aimAssistPoint(origin, cone, head) {
   let best = null, bd = cone;
@@ -7044,16 +7076,14 @@ function aimAssistPoint(origin, cone, head) {
   }
   return best ? _aaP.copy(best) : null;
 }
-// the direction a shot actually leaves in (pellet spread is added around it)
 function assistedDir(origin, out) {
   out.copy(camFwd);
   if (CHEAT.superAim) { const p = aimAssistPoint(origin, 0.45, true); if (p) out.copy(p).sub(origin).normalize(); return out; }
   if (!settings.aimAssist) return out;
-  const p = aimAssistPoint(origin, 0.035, false);   // gentle: ~2 degrees, pulls the shot halfway in
+  const p = aimAssistPoint(origin, 0.035, false);   // gentle: ~2 degrees, pulls the shot most of the way in
   if (p) out.lerp(_aaD.copy(p).sub(origin).normalize(), 0.6).normalize();
   return out;
 }
-// super aim also drags the camera onto heads while aiming or firing
 function superAimPull(dt) {
   if (!CHEAT.superAim || !(inp.ads || inp.fire)) return;
   const p = aimAssistPoint(camera.position, 0.45, true); if (!p) return;
@@ -7062,6 +7092,110 @@ function superAimPull(dt) {
   let dy = wantYaw - player.yaw; while (dy > Math.PI) dy -= Math.PI * 2; while (dy < -Math.PI) dy += Math.PI * 2;
   const k = 1 - Math.exp(-18 * dt);
   player.yaw += dy * k; player.pitch += (wantPitch - player.pitch) * k;
+}
+
+// ---------------------------------------------------------------- per-frame effects
+const PRANK = { frozenT: 0, invertT: 0, drunkT: 0, flipT: 0 };
+// runs before the player moves: pranks that mess with your controls
+function cheatPre(dt) {
+  if (PRANK.frozenT > 0) { PRANK.frozenT -= dt; inp.moveX = inp.moveY = 0; inp.jump = inp.sprint = inp.sprintHeld = false; }
+  if (PRANK.invertT > 0) { PRANK.invertT -= dt; inp.moveX = -inp.moveX; inp.moveY = -inp.moveY; inp.mouseX = -inp.mouseX; inp.mouseY = -inp.mouseY; inp.padX = -inp.padX; inp.padY = -inp.padY; }
+}
+function cheatTick(dt) {
+  if (CHEAT.ammo) { const w = curW(); if (w) { w.reserve = Math.max(w.reserve, wstat(w, 'reserve')); } player.lethal = Math.max(player.lethal, 4); player.tactical = Math.max(player.tactical, 3); }
+  if (CHEAT.god && player.state === 'alive') player.hp = player.maxHp;
+  for (const z of zombies) {
+    if (!z.glb || z.headless || !z.rig.b.head) continue;
+    const s = CHEAT.bigHead && z.alive ? 2.6 : 1;
+    if (z.bh !== s) { z.rig.b.head.scale.setScalar(s); z.bh = s; }
+  }
+  if (NET.baitT > 0) NET.baitT -= dt;
+  // screen pranks
+  const c = canvas.style;
+  if (PRANK.flipT > 0) { PRANK.flipT -= dt; c.transform = 'rotate(180deg)'; } else if (c.transform) c.transform = '';
+  if (PRANK.drunkT > 0) {
+    PRANK.drunkT -= dt;
+    c.filter = `hue-rotate(${(NOW * 220) % 360}deg) blur(${(1.5 + Math.sin(NOW * 3) * 1.2).toFixed(2)}px) saturate(2.5)`;
+    player.yaw += Math.sin(NOW * 1.7) * dt * 0.6; player.pitch += Math.cos(NOW * 2.3) * dt * 0.25;
+  } else if (c.filter) c.filter = '';
+}
+
+// ---------------------------------------------------------------- world cheats (the host runs them)
+function worldCheat(k, v, at) {
+  if (NET.guest) { netSend({ t: 'cw', k, v, p: [r2(player.pos.x), r2(player.pos.y), r2(player.pos.z)] }); notify('CHEAT', cheatLabel(k), 1.5); return; }
+  doWorldCheat(k, v, at || player.pos, false);
+}
+function doWorldCheat(k, v, at, fromRemote) {
+  const D = fromRemote ? fDist2 : fDist, pos = new V3(at.x, at.y || 0, at.z);
+  switch (k) {
+    case 'freeze': CHEAT.freeze = !!v; syncCheatUI(); notify(v ? 'ZOMBIES FROZEN' : 'ZOMBIES UNFROZEN', '', 1.6); break;
+    case 'horde': { let n = 0; for (let i = 0; i < 25; i++) if (spawnZombie(pick(['walker', 'runner', 'sprinter', 'walker']), pos, 8, 22, D)) n++; notify('HORDE INCOMING', `${n} zombies`, 1.8); sndRoar?.(pos); break; }
+    case 'boss': { spawnZombie('brute', pos, 8, 16, D) || new Zombie('brute', pos.x + 9, pos.z + 9); notify('ABOMINATION SUMMONED', 'Good luck', 2); sndRoar?.(pos); break; }
+    case 'nuke': applyPowerup('nuke'); if (NET.on) netSend({ t: 'pu', type: 'nuke' }); break;
+    case 'drop': dropPowerup(pos.clone().add(_v1.set(rand(-2, 2), 0, -2.5))); break;
+    case 'power': if (!power) powerOn(); break;
+    case 'yeet': {
+      let n = 0;
+      for (const z of zombies) {
+        if (!z.alive || Math.hypot(z.x - pos.x, z.z - pos.z) > 28) continue;
+        const dir = new V3(z.x - pos.x, 0, z.z - pos.z); if (dir.lengthSq() < 1e-3) dir.set(1, 0, 0); dir.normalize(); dir.y = 1.4; dir.normalize();
+        HIT = { dir, point: new V3(z.x, z.y + 1, z.z), power: 26, up: 22 }; z.hp = 0; killZombie(z, false, 'nuke'); HIT = null; n++;
+      }
+      notify('YEET', `${n} zombies launched`, 1.6); sndExplosion?.(pos, 0.6); break;
+    }
+  }
+}
+
+// ---------------------------------------------------------------- loadout gifts (local)
+function gift(k) {
+  const P = player;
+  switch (k) {
+    case 'points': P.points += 10000; popPoints('+10000'); sndBuy(); break;
+    case 'perks': for (const key of Object.keys(PERKS)) if (!P.perks.has(key)) givePerk(key); ws.drink = -1; break;
+    case 'maxgun': { const w = curW(); if (!w) break; w.upg = 2; w.mag = wstat(w, 'mag'); w.reserve = wstat(w, 'reserve'); setViewmodel(); notify(wname(w).toUpperCase(), 'Fully upgraded', 1.8); sndBuy(); break; }
+    case 'storm': giveWeapon('storm'); notify('STORMCALLER', 'Point it at something', 1.8); break;
+    case 'refill': for (const w of P.weapons) if (w) { w.mag = wstat(w, 'mag'); w.reserve = wstat(w, 'reserve'); } P.lethal = 4; sndBuy(); break;
+    case 'heal': P.hp = P.maxHp; if (P.state === 'down') { P.state = 'alive'; P.bleed = false; P.god = 2; } break;
+    case 'goto': if (NET.remote && NET.remote.got) { P.pos.copy(NET.remote.pos).add(_v1.set(1.5, 0, 0)); P.vel.set(0, 0, 0); } break;
+  }
+}
+
+// ---------------------------------------------------------------- pranks (co-op)
+const PRANKS = {
+  launch: ['Launch into orbit', 'launched you into the sky'],
+  spin: ['Spin them around', 'spun you around'],
+  flip: ['Flip their screen', 'turned your world upside down'],
+  drunk: ['Make them drunk', 'spiked your drink'],
+  flash: ['Flashbang', 'flashbanged you'],
+  invert: ['Reverse their controls', 'reversed your controls'],
+  frozen: ['Freeze them in place', 'froze you in place'],
+  steal: ['Steal 500 points', 'stole your points'],
+  bring: ['Teleport them to you', 'teleported you to them'],
+  bait: ['Zombie bait (20s)', 'made you zombie bait'],
+};
+function sendPrank(k) {
+  if (!NET.on || !NET.remote) { notify('NO PARTNER', 'Pranks need a co-op game', 1.6); return; }
+  const m = { t: 'prank', k, from: NET.name };
+  if (k === 'bring') m.p = [r2(player.pos.x + 1.5), r2(player.pos.y), r2(player.pos.z)];
+  if (k === 'bait' && NET.host) { NET.baitT = 20; NET.baitWho = 'remote'; }
+  netSend(m);
+  notify('PRANK SENT', PRANKS[k][0], 1.4);
+}
+function gotPrank(m) {
+  const P = player, who = esc(m.from || 'Your partner');
+  switch (m.k) {
+    case 'launch': P.vel.y = 30; P.grounded = false; P.vel.x += rand(-4, 4); P.vel.z += rand(-4, 4); break;
+    case 'spin': P.yaw += Math.PI; break;
+    case 'flip': PRANK.flipT = 8; break;
+    case 'drunk': PRANK.drunkT = 12; break;
+    case 'flash': { const f = $('flash'); f.style.transition = 'none'; f.style.opacity = 1; setTimeout(() => { f.style.transition = 'opacity 3s'; f.style.opacity = 0; }, 900); sndExplosion?.(null, 0.7); break; }
+    case 'invert': PRANK.invertT = 10; break;
+    case 'frozen': PRANK.frozenT = 5; break;
+    case 'steal': { const n = Math.min(500, P.points); P.points -= n; popPoints('-' + n, true); netSend({ t: 'pts', n }); break; }
+    case 'bring': P.pos.set(m.p[0], m.p[1], m.p[2]); P.vel.set(0, 0, 0); break;
+    case 'bait': if (NET.host) { NET.baitT = 20; NET.baitWho = 'local'; } break;
+  }
+  notify('PRANKED', `${who} ${PRANKS[m.k] ? PRANKS[m.k][1] : ''}`, 2.2);
 }
 
 // ---------------------------------------------------------------- the secret menu
@@ -7079,15 +7213,40 @@ function openCheats() {
   syncCheatUI();
 }
 function closeCheats() { $('scrCheats').classList.add('hidden'); $(cheatBack || 'scrMenu').classList.remove('hidden'); }
-function syncCheatUI() {
-  $('cDmg').value = CHEAT.dmg; $('vDmg').textContent = 'x' + CHEAT.dmg;
-  $('cLuck').value = CHEAT.luck; $('vLuck').textContent = 'x' + CHEAT.luck;
-  $('cAim').checked = CHEAT.superAim;
+const cheatLabel = k => ({ freeze: 'Freeze zombies', horde: 'Summon a horde', boss: 'Summon the Abomination', nuke: 'Nuke', drop: 'Drop a power-up', power: 'Turn the power on', yeet: 'Yeet nearby zombies' }[k] || k);
+const SLIDERS = [['dmg', 'Damage', 1, 50, 0.5], ['luck', 'Luck', 1, 10, 0.5], ['rof', 'Fire rate', 1, 6, 0.25], ['speed', 'Move speed', 0.5, 4, 0.1], ['time', 'Time (slow-mo / fast)', 0.2, 2, 0.05]];
+const TOGGLES = [['god', 'God mode'], ['ammo', 'Infinite ammo & grenades'], ['insta', 'One-hit kills (bosses too)'], ['boom', 'Exploding bullets'], ['superAim', 'Super aim (locks on heads)'], ['moon', 'Moon jump'], ['bigHead', 'Big head zombies']];
+function buildCheatUI() {
+  const B = $('cheatBody');
+  let h = '<h3>PLAYER</h3>';
+  for (const [k, l, a, b, s] of SLIDERS) h += `<div class="set"><label>${l}</label><input type="range" data-ck="${k}" min="${a}" max="${b}" step="${s}"><span data-cv="${k}"></span></div>`;
+  h += '<div class="cgrid">' + TOGGLES.map(([k, l]) => `<label class="ctog"><input type="checkbox" data-ct="${k}"> ${l}</label>`).join('') + '</div>';
+  h += '<h3>LOADOUT</h3><div class="cbtns">' + [['points', '+10,000 points'], ['perks', 'Every perk'], ['maxgun', 'Max-upgrade this gun'], ['storm', 'Give Stormcaller'], ['refill', 'Refill ammo'], ['heal', 'Heal / get up'], ['goto', 'Teleport to partner']].map(([k, l]) => `<button class="btn alt sm" data-gift="${k}">${l}</button>`).join('') + '</div>';
+  h += '<h3>WORLD</h3><div class="cgrid"><label class="ctog"><input type="checkbox" data-ct="freeze"> Freeze all zombies</label></div><div class="cbtns">' + ['horde', 'boss', 'yeet', 'nuke', 'drop', 'power'].map(k => `<button class="btn alt sm" data-world="${k}">${cheatLabel(k)}</button>`).join('') + '</div>';
+  h += '<h3>PRANK YOUR PARTNER <small style="color:#a49bb3;letter-spacing:1px">(co-op)</small></h3><div class="cbtns">' + Object.entries(PRANKS).map(([k, [l]]) => `<button class="btn alt sm prank" data-prank="${k}">${l}</button>`).join('') + '</div>';
+  B.innerHTML = h;
+  B.querySelectorAll('[data-ck]').forEach(el => el.addEventListener('input', () => { CHEAT[el.dataset.ck] = parseFloat(el.value); syncCheatUI(); saveCheats(); }));
+  B.querySelectorAll('[data-ct]').forEach(el => el.addEventListener('change', () => {
+    const k = el.dataset.ct;
+    if (k === 'freeze') { if (inGame()) worldCheat('freeze', el.checked); else { el.checked = false; cheatMsg('Start a game first, then open this from the pause screen.'); } return; }
+    CHEAT[k] = el.checked; saveCheats();
+  }));
+  const act = fn => e => { if (!inGame()) { cheatMsg('Start a game first, then open this from the pause screen.'); return; } fn(e.currentTarget.dataset); cheatMsg('Done.'); };
+  B.querySelectorAll('[data-gift]').forEach(el => el.addEventListener('click', act(d => gift(d.gift))));
+  B.querySelectorAll('[data-world]').forEach(el => el.addEventListener('click', act(d => worldCheat(d.world, true))));
+  B.querySelectorAll('[data-prank]').forEach(el => el.addEventListener('click', act(d => sendPrank(d.prank))));
 }
-$('cDmg').addEventListener('input', e => { CHEAT.dmg = parseFloat(e.target.value); syncCheatUI(); saveCheats(); });
-$('cLuck').addEventListener('input', e => { CHEAT.luck = parseFloat(e.target.value); syncCheatUI(); saveCheats(); });
-$('cAim').addEventListener('change', e => { CHEAT.superAim = e.target.checked; saveCheats(); });
-$('cReset').addEventListener('click', () => { CHEAT.dmg = 1; CHEAT.luck = 1; CHEAT.superAim = false; syncCheatUI(); saveCheats(); });
+const inGame = () => ['play', 'paused'].includes(gameState);
+let cheatMsgT = 0;
+function cheatMsg(t) { $('cheatMsg').textContent = t; clearTimeout(cheatMsgT); cheatMsgT = setTimeout(() => $('cheatMsg').textContent = '', 1800); }
+function syncCheatUI() {
+  const B = $('cheatBody'); if (!B) return;
+  B.querySelectorAll('[data-ck]').forEach(el => { const k = el.dataset.ck; el.value = CHEAT[k]; B.querySelector(`[data-cv="${k}"]`).textContent = 'x' + CHEAT[k]; });
+  B.querySelectorAll('[data-ct]').forEach(el => { el.checked = !!CHEAT[el.dataset.ct]; });
+  B.querySelectorAll('.prank').forEach(el => { el.disabled = !(NET.on && NET.remote); el.title = NET.on ? '' : 'Needs a co-op game'; });
+}
+buildCheatUI();
+$('cReset').addEventListener('click', () => { const f = CHEAT.freeze; Object.assign(CHEAT, CHEAT_DEF); if (f && inGame()) worldCheat('freeze', false); syncCheatUI(); saveCheats(); });
 $('cBack').addEventListener('click', closeCheats);
 window.CHEAT = CHEAT;
 </script>
