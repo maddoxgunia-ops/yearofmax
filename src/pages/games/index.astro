@@ -7,6 +7,11 @@ const games = [
     href: '/games/chess/',
     summary: 'play the engine, play another person, or run a tournament.',
   },
+  {
+    title: 'skate.mini',
+    href: '/games/skate-mini/',
+    summary: 'a third-person skate and action sandbox. desktop, keyboard and mouse or a gamepad.',
+  },
 ];
 ---
 
@@ -15,15 +20,15 @@ const games = [
     <h1 class="heading">games</h1>
 
     {games.length > 0 ? (
-      <ul class="games">
-        {games.map((game) => (
-          <li class="game" data-entry>
+      <ul class="apps">
+        {games.map((app) => (
+          <li class="app" data-entry>
             {/* Raw static page, not an Astro route: force a full load. */}
-            <a class="game__link" href={game.href} data-astro-reload>
-              <span class="game__stem" aria-hidden="true"></span>
-              <span class="game__text">
-                <span class="game__title heading">{game.title}</span>
-                <span class="game__summary">{game.summary}</span>
+            <a class="app__link" href={app.href} data-astro-reload>
+              <span class="app__stem" aria-hidden="true"></span>
+              <span class="app__text">
+                <span class="app__title heading">{app.title}</span>
+                <span class="app__summary">{app.summary}</span>
               </span>
             </a>
           </li>
@@ -45,11 +50,11 @@ const games = [
     margin-bottom: 2.5rem;
   }
 
-  .game {
+  .app {
     border-top: var(--hairline) solid var(--rule);
   }
 
-  .game__link {
+  .app__link {
     display: grid;
     grid-template-columns: var(--hairline) 1fr;
     column-gap: 1.75rem;
@@ -57,33 +62,33 @@ const games = [
     padding: 1.75rem 0;
   }
 
-  .game__stem {
+  .app__stem {
     background: var(--rule);
     transition: background-color 420ms ease;
   }
 
-  .game__text {
+  .app__text {
     display: block;
     max-width: var(--measure);
   }
 
-  .game__title {
+  .app__title {
     display: block;
     color: var(--ink);
     transition: color 420ms ease;
   }
 
-  .game__summary {
+  .app__summary {
     display: block;
     margin-top: 0.4rem;
     color: var(--graphite);
   }
 
-  .game:hover .game__stem {
+  .app:hover .app__stem {
     background: var(--ink);
   }
 
-  :global(html[data-motion='on']) .game:not(.is-lit) .game__title {
+  :global(html[data-motion='on']) .app:not(.is-lit) .app__title {
     color: var(--graphite);
   }
 
