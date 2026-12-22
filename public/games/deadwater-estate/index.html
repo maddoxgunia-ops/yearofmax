@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Deadwater Estate</title>
+<title>Night City</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Creepster&family=Oswald:wght@300;400;600;700&display=swap" rel="stylesheet">
@@ -76,6 +76,14 @@ html,body{margin:0;height:100%;overflow:hidden;background:#07050a;color:#eee;fon
 .mk{position:absolute;transform:translate(-50%,-100%);text-align:center;font-size:12px;color:#ecdcff;text-shadow:1px 1px 0 #000;white-space:nowrap}
 .mk .d{width:15px;height:15px;margin:0 auto 3px;border:2px solid #c29bff;transform:rotate(45deg);background:rgba(140,60,255,.35);box-shadow:0 0 10px #8a3cff}
 .mk.gold .d{border-color:#ffd36b;background:rgba(255,190,40,.35);box-shadow:0 0 10px #ffb400}
+.mk.ally{color:#bfe9ff;font-weight:600}.mk.ally .d{border-color:#6cc8ff;background:rgba(40,160,255,.35);box-shadow:0 0 10px #2aa0ff;border-radius:50%;transform:none}
+#coopBox{margin:6px 0 4px;padding:12px 14px;border:1px solid rgba(80,150,220,.35);background:rgba(10,20,35,.45)}
+#coopBox input[type=text]{font-family:inherit;font-size:16px;padding:5px 8px;background:#0d0a0a;color:#eee;border:1px solid #6d4a40;width:170px}
+#coopCode{text-transform:uppercase;letter-spacing:4px;width:110px!important}
+#coopLink{width:min(420px,70vw)!important;font-size:12px!important}
+#coopStatus{font-size:14px;color:#cfd8e8;margin-top:8px;line-height:1.6}
+#coopStatus .code{font-size:24px;letter-spacing:6px;color:#7fd0ff}
+#coopStatus .wait{color:#a99}
 .mk.red .d{border-color:#ff6b6b;background:rgba(255,40,40,.35);box-shadow:0 0 10px #f00}
 #downed{position:absolute;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;background:rgba(80,0,0,.35);font-size:44px;letter-spacing:8px;text-shadow:0 0 20px #f00}
 #downed small{font-size:16px;letter-spacing:2px}
@@ -160,13 +168,22 @@ h3{margin:4px 0 8px;font-weight:400;letter-spacing:4px;color:#e0c9a0;font-size:1
 
 <div id="scrMenu" class="screen">
   <div class="panel">
-    <div class="title">DEADWATER ESTATE</div>
+    <div class="title">NIGHT CITY</div>
     <div class="sub">Open-world zombies survival &mdash; the island is sealed</div>
     <div class="row">
       <div class="col">
-        <p class="note">The Deadwater industrial estate has been cut off from the city. Every bridge is barricaded. Get the power back on, build the distress transmitter, put down what answers the call, and get out &mdash; or stay and see how far the threat level goes. Kill zombies for points (10 per hit, 25 per kill, 50 per headshot kill), buy weapons and ammo off the walls, roll the supply crate, drink perks and upgrade your guns at the workbench once the power is on. Pieces of something far worse are scattered around the estate, too.</p>
+        <p class="note">The industrial estate on the edge of Night City has been cut off from the city. Every bridge is barricaded. Get the power back on, build the distress transmitter, put down what answers the call, and get out &mdash; or stay and see how far the threat level goes. Kill zombies for points (10 per hit, 25 per kill, 50 per headshot kill), buy weapons and ammo off the walls, roll the supply crate, drink perks and upgrade your guns at the workbench once the power is on. Pieces of something far worse are scattered around the estate, too.</p>
         <button class="btn" id="btnPlay" disabled>Loading&hellip;</button>
+        <button class="btn alt sm" id="btnCoop">Co-op</button>
         <button class="btn alt sm" id="btnSoundMenu">Sound Lab</button>
+        <div id="coopBox" class="hidden">
+          <div class="set"><label>Your name</label><input type="text" id="coopName" maxlength="14"></div>
+          <button class="btn sm" id="btnHost">Host a game</button>
+          <span style="margin:0 8px;color:#a99">or</span>
+          <input type="text" id="coopCode" maxlength="5" placeholder="CODE"> <button class="btn alt sm" id="btnJoin">Join</button>
+          <div id="coopStatus">Two players. One hosts and sends the other the code or link.</div>
+          <button class="btn hidden" id="btnCoopStart">Start co-op</button>
+        </div>
         <div id="loadTxt">Loading engine&hellip;</div>
         <h3 style="margin-top:22px">SETTINGS</h3>
         <div class="set"><label>Mouse sensitivity</label><input type="range" id="sSens" min="0.2" max="3" step="0.05"><span id="vSens"></span></div>
@@ -204,6 +221,7 @@ h3{margin:4px 0 8px;font-weight:400;letter-spacing:4px;color:#e0c9a0;font-size:1
   <div class="panel" style="width:min(520px,94vw);text-align:center">
     <div class="title" style="font-size:64px">PAUSED</div>
     <div class="sub" id="pauseInfo"></div>
+    <div class="sub hidden" id="pauseCoop" style="color:#ff9a7a">Co-op: the game keeps running while you are paused</div>
     <button class="btn" id="btnResume">Resume</button><br>
     <button class="btn alt" id="btnDrone">Drone cam</button><br>
     <button class="btn alt" id="btnSoundPause">Sound Lab</button><br>
@@ -255,6 +273,18 @@ h3{margin:4px 0 8px;font-weight:400;letter-spacing:4px;color:#e0c9a0;font-size:1
   <b>DRONE CAM</b> &middot; game paused<br>
   Mouse / R-stick look &middot; WASD / L-stick fly &middot; Space or E up &middot; Ctrl, C or Q down &middot; RT up / LT down<br>
   Shift / L3 fast &middot; Wheel speed <span id="droneSpd"></span> &middot; Esc, P, Start or B to return
+</div>
+
+<div id="scrCheats" class="screen hidden">
+  <div class="panel" style="width:min(560px,94vw)">
+    <div class="title" style="font-size:56px;color:#5dff7a;text-shadow:0 0 18px #1a8a2a">CHEATS</div>
+    <div class="sub">You found the secret menu. Settings are saved in this browser.</div>
+    <div class="set"><label>Damage multiplier</label><input type="range" id="cDmg" min="1" max="20" step="0.5"><span id="vDmg"></span></div>
+    <div class="set"><label>Luck multiplier</label><input type="range" id="cLuck" min="1" max="10" step="0.5"><span id="vLuck"></span></div>
+    <p class="note" style="margin:0 0 6px 160px">Luck: more power-up drops, better guns and fewer moves from the supply crate.</p>
+    <div class="set"><label>Super aim assist</label><input type="checkbox" id="cAim"><span style="width:auto;text-align:left;color:#a49bb3">locks onto heads while you aim or fire</span></div>
+    <button class="btn" id="cBack">Back</button> <button class="btn alt sm" id="cReset">Reset all</button>
+  </div>
 </div>
 
 <div id="scrOver" class="screen hidden">
@@ -2584,7 +2614,7 @@ function buildFlowBlock() {
 }
 // flow field (2 m cells)
 const FW = WG_W / 2, FH = WG_H / 2, FN = FW * FH;
-const fBlocked = new Uint8Array(FN), fDist = new Uint16Array(FN), fQueue = new Int32Array(FN), FREE_CELLS = [];
+const fBlocked = new Uint8Array(FN), fDist = new Uint16Array(FN), fDist2 = new Uint16Array(FN).fill(65535), fQueue = new Int32Array(FN), FREE_CELLS = [];
 const fIdx = (x, z) => { const i = Math.floor((x - MINX) / 2), j = Math.floor((z - MINZ) / 2); if (i < 0 || j < 0 || i >= FW || j >= FH) return -1; return j * FW + i; };
 function computeFlow(tx, tz) {
   fDist.fill(65535);
@@ -2603,14 +2633,14 @@ function computeFlow(tx, tz) {
     if (c < FN - FW) { const n = c + FW; if (!fBlocked[n] && fDist[n] > d) { fDist[n] = d; fQueue[t++] = n; } }
   }
 }
-function flowDir(x, z, out) {
-  const c = fIdx(x, z); if (c < 0 || fDist[c] === 65535) return false;
-  const i = c % FW, j = (c / FW) | 0; let best = fDist[c], bi = -1;
+function flowDir(x, z, out, D = fDist) {
+  const c = fIdx(x, z); if (c < 0 || D[c] === 65535) return false;
+  const i = c % FW, j = (c / FW) | 0; let best = D[c], bi = -1;
   for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
     if (!di && !dj) continue; const ni = i + di, nj = j + dj; if (ni < 0 || nj < 0 || ni >= FW || nj >= FH) continue;
     const n = nj * FW + ni; if (fBlocked[n]) continue;
     if (di && dj && (fBlocked[j * FW + ni] || fBlocked[nj * FW + i])) continue;
-    const d = fDist[n] + (di && dj ? 0.42 : 0); if (d < best) { best = d; bi = n; }
+    const d = D[n] + (di && dj ? 0.42 : 0); if (d < best) { best = d; bi = n; }
   }
   if (bi < 0) return false;
   out.set(MINX + (bi % FW) * 2 + 1 - x, 0, MINZ + ((bi / FW) | 0) * 2 + 1 - z);
@@ -3902,8 +3932,9 @@ const ZHP = { brute: 16, elite: 3, bloater: 2.4, crawler: 0.8, bride: 2.2 };
 const zTag = z => z.crawl ? 'crawler' : z.kind === 'bride' ? 'bride' : z.kind === 'bloater' ? 'bloater' : z.kind === 'brute' || z.kind === 'elite' ? 'brute' : 'walker';
 const ZVOX = { walker: ['groan', 'moan'], runner: ['snarl', 'groan'], sprinter: ['snarl', 'scream'], elite: ['scream'], brute: ['brute'], bloater: ['bloat'], crawler: ['crawl'], bride: ['bride'] };
 const _zf = new V3(), _zl = new V3(), _zd = new V3(), _zt = new V3(), _zh = new V3();
+let ZMIRROR = false, ZID = 0;
 function rollVariant(kind) {
-  if (kind !== 'walker' && kind !== 'runner') return kind;
+  if (ZMIRROR || (kind !== 'walker' && kind !== 'runner')) return kind;
   const L = threatLevel(), r = Math.random();
   if (L >= 2 && ZMATS.bride && r < 0.04 && !zombies.some(o => o.alive && o.kind === 'bride')) return 'bride';
   if (kind === 'walker' && r < 0.14) return 'bloater';
@@ -3921,7 +3952,7 @@ function makeZombieRig(kind) {
 class Zombie {
   constructor(kind, x, z) {
     kind = rollVariant(kind);
-    this.kind = kind;
+    this.kind = kind; this.id = ++ZID;
     this.obj = new THREE.Group(); this.obj.rotation.order = 'YXZ';
     this.body = new THREE.Group(); this.obj.add(this.body);
     this.scale = kind === 'brute' ? 1.5 : kind === 'bloater' ? rand(1.03, 1.09) : rand(0.93, 1.07);
@@ -3946,6 +3977,7 @@ class Zombie {
       this.rig.amputate(pick(opts)); if (Math.random() < 0.2) this.rig.amputate(pick(opts));
     }
     if (kind === 'crawler' && !this.makeCrawler(true)) this.kind = 'walker';
+    if (ZMIRROR && kind === 'crawler' && !this.crawl) this.makeCrawler(true);
     this.riseD = this.crawl ? 0.8 : 1.9; this.y = -this.riseD;
     this.obj.position.set(x, this.y, z);
     zombies.push(this);
@@ -3974,7 +4006,7 @@ function zTarget(z) {
   return null;
 }
 function updateZombies(dt) {
-  const pp = player.pos;
+  if (NET.guest) { updateZombiesMirror(dt); return; }
   let ragActive = 0;
   for (const z of zombies) if (z.rd && !z.rd.sleep) ragActive++;
   for (let zi = zombies.length - 1; zi >= 0; zi--) {
@@ -3989,6 +4021,7 @@ function updateZombies(dt) {
       continue;
     }
     z.t += dt;
+    const T = zChoose(z), pp = T.pos, remoteT = T.remote, pState = T.state;
     if (z.state === 'rise') {
       const g = groundAtZ(z.x, z.z, z.ground + 3);
       z.y = lerp(g - z.riseD, g, smooth(Math.min(1, z.t / 1.3)));
@@ -4011,7 +4044,7 @@ function updateZombies(dt) {
       _zh.set(z.x, z.y + 1.2, z.z); _zt.set(tx, (bt ? bt.y : pp.y) + 1.0, tz);
       if (!segBlocked(_zh, _zt)) { _zd.set(dx / Math.max(dist, 0.01), 0, dz / Math.max(dist, 0.01)); haveDir = true; }
     }
-    if (!haveDir && !bt) haveDir = flowDir(z.x, z.z, _zd);
+    if (!haveDir && !bt) haveDir = flowDir(z.x, z.z, _zd, remoteT ? fDist2 : fDist);
     if (!haveDir) _zd.set(dx / Math.max(dist, 0.01), 0, dz / Math.max(dist, 0.01));
     // separation
     let sx = 0, sz = 0;
@@ -4028,11 +4061,11 @@ function updateZombies(dt) {
       z.atkT += dt; mv *= 0.15;
       if (z.atkT > 0.38 && !z.hitDone) {
         z.hitDone = true;
-        if (Math.hypot(pp.x - z.x, pp.z - z.z) < 1.75 * z.scale && Math.abs(pp.y - z.y) < 1.6 && !bt) damagePlayer(z.dmg, z);
+        if (Math.hypot(pp.x - z.x, pp.z - z.z) < 1.75 * z.scale && Math.abs(pp.y - z.y) < 1.6 && !bt && pState === 'alive') { if (remoteT) hurtRemote(z.dmg, z); else damagePlayer(z.dmg, z); }
         sndSwipe(_zh.set(z.x, z.y + 1, z.z));
       }
       if (z.atkT > 0.85) { z.atkT = -1; z.atkCD = z.kind === 'brute' ? 1.6 : 1.0; }
-    } else if (!bt && pdist < 1.45 * z.scale && dyP < 1.5 && z.atkCD <= 0 && player.state !== 'down') {
+    } else if (!bt && pdist < 1.45 * z.scale && dyP < 1.5 && z.atkCD <= 0 && pState === 'alive') {
       z.atkT = 0; z.hitDone = false;
       if (Math.random() < 0.35) zVoice(z.chestW, z.kind === 'brute' ? 'brute' : 'attack', z.voiceP * (z.kind === 'bride' ? 1.8 : z.kind === 'bloater' ? 0.7 : 1), 1, zTag(z));
     }
@@ -4480,7 +4513,7 @@ function updatePlayer(dt) {
   const P = player;
   if (P.god > 0) P.god -= dt;
   if (P.state === 'dead') return;
-  if (P.state === 'down') { P.downT -= dt; P.eye = damp(P.eye, 0.5, 4, dt); if (P.downT <= 0) selfRevive(); return; }
+  if (P.state === 'down') { P.downT -= dt; P.eye = damp(P.eye, 0.5, 4, dt); if (P.downT <= 0) { if (P.bleed) netRespawn(); else selfRevive(); } return; }
   // ---- look
   const w = curW(), zoom = w ? wstat(w, 'zoom') : 1;
   const adsScale = 1 / (1 + (zoom - 1) * 0.65 * ws.adsT);
@@ -4495,6 +4528,7 @@ function updatePlayer(dt) {
   }
   if (settings.invertY) dpitch = -dpitch;
   P.yaw -= dyaw; P.pitch = clamp(P.pitch - dpitch, -1.48, 1.48);
+  superAimPull(dt);
   // recoil recovery (BO3 returns most of the kick)
   const rec = P.recoilP * Math.min(1, dt * 7); P.recoilP -= rec; P.pitch -= rec * 0.75;
   // ---- mantle in progress
@@ -4679,12 +4713,13 @@ function fireOnce() {
   const dmgMul = (P.perks.has('over') ? 1.2 : 1);
   const dmg = wstat(w, 'dmg') * dmgMul;
   shotOrigin(_so);
+  const aimDir = assistedDir(_so, new V3());
   const hits = new Map(); let firstImpact = null;
   if (d.cls === 'wonder') { stormFire(w); }
   else if (d.proj) { fireLauncher(w, spread); }  // rocket / grenade launchers (04b_guns.js)
   else for (let p = 0; p < pellets; p++) {
     const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * spread;
-    _sd.copy(camFwd).addScaledVector(camRight, Math.cos(a) * r).addScaledVector(camUp, Math.sin(a) * r).normalize();
+    _sd.copy(aimDir).addScaledVector(camRight, Math.cos(a) * r).addScaledVector(camUp, Math.sin(a) * r).normalize();
     const wt = rayCols(_so, _sd, 250);
     shotHook(_so, _sd, wt);
     const skip = new Set(); let pen = d.pen || 1, endT = wt;
@@ -4713,6 +4748,7 @@ function fireOnce() {
     if (h.head) anyHead = true;
   }
   if (hits.size) hitmarker(anyKill, anyHead);
+  if (NET.on && !d.proj && d.cls !== 'wonder') { const e = firstImpact || _so.clone().addScaledVector(camFwd, 120); netSend({ t: 'sh', b: [r2(e.x), r2(e.y), r2(e.z)], w: w.id, u: w.upg | 0 }); }
   const ex = w.upg && WDEF[w.id].upg.explosive;
   if (ex && firstImpact) explode(firstImpact, ex.r, ex.dmg, { self: false, small: true });
   // feedback
@@ -4755,6 +4791,8 @@ function stormFire(w) {
   hitmarker(true, false);
 }
 function damageZombie(z, dmg, head = false, src = 'gun') {
+  if (!REMOTE_HIT) dmg *= CHEAT.dmg;
+  if (NET.guest) return guestDamage(z, dmg, head, src);
   if (!z.alive) return false;
   if (powerups.insta > 0 && z.kind !== 'brute') dmg = z.hp + 1;
   z.hp -= dmg; z.hitFlash = 0.1;
@@ -4767,7 +4805,7 @@ function damageZombie(z, dmg, head = false, src = 'gun') {
 function killZombie(z, head, src) {
   z.state = 'dead'; z.deadT = 0; z.fall = head ? (Math.random() < 0.5 ? -1 : 1) : -1;
   if (typeof noteKill === 'function') noteKill(z);
-  stats.kills++; if (head) { stats.heads++; z.rig.popHead(); z.headless = true; bloodBurst(z.head, 30, 1.5); }
+  if (!REMOTE_HIT) { stats.kills++; if (head) stats.heads++; } if (head) { z.rig.popHead(); z.headless = true; bloodBurst(z.head, 30, 1.5); }
   sndSquelch(_v4.set(z.x, z.y + 1, z.z));
   onZombieKilled(z, src);
 }
@@ -4948,6 +4986,7 @@ function updateProjectiles(dt) {
 }
 function explode(pos, r, dmg, { self = true, small = false } = {}) {
   explosionFx(pos, small ? r * 0.6 : r); lightFlash(pos, small ? 30 : 90, small ? 0.15 : 0.35); sndExplosion(pos, small ? 0.5 : 1);
+  if (NET.on) netSend({ t: 'ex', p: [r2(pos.x), r2(pos.y), r2(pos.z)], r, s: small ? 1 : 0 });
   const dp = pos.distanceTo(_v4.set(player.pos.x, player.pos.y + 1, player.pos.z));
   if (!small) player.shake = Math.max(player.shake, clamp(1.6 - dp / 20, 0, 1.6));
   let kills = 0, hits = 0;
@@ -5283,10 +5322,11 @@ function buildCrate() {
 }
 function placeCrate(i) { crate.idx = i; const s = SITES[crate.spots[i]]; crate.g.position.copy(s); crate.g.rotation.y = faceRoad(s); crate.g.visible = true; }
 function rollCrate() {
-  if (crate.rolls > 3 && Math.random() < 0.16) return 'MOVE';
+  if (crate.rolls > 3 && Math.random() < 0.16 / CHEAT.luck) return 'MOVE';
   const pool = BOX_POOL.filter(([id]) => !player.weapons.some(w => w && w.id === id));
-  let tot = pool.reduce((s, p) => s + p[1], 0), r = Math.random() * tot;
-  for (const [id, wgt] of pool) { r -= wgt; if (r <= 0) return id; }
+  const LUCKY = { lmg: 1, sniper: 1, beacon: 1, ak: 0.5 }, wt = ([id, w]) => w * (1 + (CHEAT.luck - 1) * (LUCKY[id] || 0));
+  let tot = pool.reduce((s, p) => s + wt(p), 0), r = Math.random() * tot;
+  for (const p of pool) { r -= wt(p); if (r <= 0) return p[0]; }
   return pool[0][0];
 }
 function crateModel(id) {
@@ -5515,7 +5555,7 @@ function updateSouls(dt) {
     PADD.emit(p.x, p.y, p.z, rand(-0.3, 0.3), rand(-0.3, 0.3), rand(-0.3, 0.3), 0.8, 0.4, 2.2, 1, 0.28, 0.35, 0, 1);
     if (s.t >= 1) {
       souls.splice(i, 1); s.s.charge = Math.min(SUB_NEED, s.s.charge + 1); sndZap(tgt, 0.25);
-      if (s.s.charge === SUB_NEED) { notify(`${s.s.label.toUpperCase()} SUBSTATION ONLINE`, `${substations.filter(x => x.charge >= SUB_NEED).length} / 3`, 2.2); lightFlash(tgt, 60, 0.5, 0x60e0ff); }
+      if (s.s.charge === SUB_NEED) { qnotify(`${s.s.label.toUpperCase()} SUBSTATION ONLINE`, `${substations.filter(x => x.charge >= SUB_NEED).length} / 3`, 2.2); lightFlash(tgt, 60, 0.5, 0x60e0ff); }
       if (quest.step === 0 && substations.every(x => x.charge >= SUB_NEED)) powerOn();
     }
   }
@@ -5525,7 +5565,7 @@ function powerOn() {
   power = true; quest.step = 1; quest.killsStep = 0;
   for (const m of perkMachines) { m.panelM.emissiveIntensity = 1.0; m.lightM.emissiveIntensity = 2.2; m.glow.visible = true; }
   MAT.neon.emissiveIntensity = 1.7; MAT.glassLit.emissiveIntensity = 1.1;
-  notify('POWER RESTORED', 'Perks and the Gunsmith\'s Bench are online. Find the 3 transmitter parts.', 3.5);
+  qnotify('POWER RESTORED', 'Perks and the Gunsmith\'s Bench are online. Find the 3 transmitter parts.', 3.5);
   sndSting(false); lightFlash(player.pos.clone().add(_v1.set(0, 5, 0)), 40, 0.6, 0x80c0ff);
   for (const p of parts) p.g.visible = true;
 }
@@ -5551,9 +5591,9 @@ function buildPart(key) {
   const p = { key, g, dev, taken: false, pos: new V3(site.x, y, site.z) };
   g.visible = false; parts.push(p);
   addInteract({
-    pos: p.pos, r: 1.7, yTol: 1.6,
+    q: true, pos: p.pos, r: 1.7, yTol: 1.6,
     text: () => quest.step === 1 && !p.taken ? `${KH()} <span class=k>${KEY()}</span> to take the transmitter part` : null,
-    use: () => { if (quest.step !== 1 || p.taken) return; p.taken = true; g.visible = false; quest.parts++; sndBuy(); notify('TRANSMITTER PART', `${quest.parts} / 3 &mdash; something heard that`, 2.2); spawnZombie('elite', p.pos, 10, 22); if (quest.parts >= 3) { quest.step = 2; quest.killsStep = 0; notify('ALL PARTS RECOVERED', 'Broadcast the distress call from the radio mast', 3); sndSting(); } }
+    use: () => { if (quest.step !== 1 || p.taken) return; p.taken = true; g.visible = false; quest.parts++; sndBuy(); qnotify('TRANSMITTER PART', `${quest.parts} / 3 &mdash; something heard that`, 2.2); spawnZombie('elite', p.pos, 10, 22); if (quest.parts >= 3) { quest.step = 2; quest.killsStep = 0; qnotify('ALL PARTS RECOVERED', 'Broadcast the distress call from the radio mast', 3); sndSting(); } }
   });
 }
 const mast = { g: null, ring: null, lightT: 0, red: null };
@@ -5591,9 +5631,9 @@ function buildMast() {
   const [cx, cz] = new P(site.x, site.z, ry).w(1.2, 4.4);
   mast.zone = new V3(site.x, 0, site.z);
   addInteract({
-    pos: new V3(cx, 0, cz), r: 1.8,
+    q: true, pos: new V3(cx, 0, cz), r: 1.8,
     text: () => quest.step === 2 && !quest.broadcasting ? `${KH()} <span class=k>${KEY()}</span> to start the distress broadcast<br><small>Stay inside the ring for 60 seconds</small>` : null,
-    use: () => { if (quest.step === 2 && !quest.broadcasting) { quest.broadcasting = true; quest.broadcastT = 0; notify('BROADCASTING', 'Hold the ring around the mast', 2.5); sndSting(); } }
+    use: () => { if (quest.step === 2 && !quest.broadcasting) { quest.broadcasting = true; quest.broadcastT = 0; qnotify('BROADCASTING', 'Hold the ring around the mast', 2.5); sndSting(); } }
   });
 }
 // exfil helipad + helicopter
@@ -5620,9 +5660,9 @@ function buildExfil() {
   heli.spot = new THREE.SpotLight(0xfff0d0, 0, 60, 0.4, 0.5, 1.2); heli.spot.position.set(2, -1, 0); g.add(heli.spot); g.add(heli.spot.target); heli.spot.target.position.set(4, -20, 0);
   shadowAll(g);
   addInteract({
-    pos: new V3(s.x, 0, s.z), r: 3.5,
+    q: true, pos: new V3(s.x, 0, s.z), r: 3.5,
     text: () => quest.step === 4 ? `${KH()} <span class=k>${KEY()}</span> to call the exfil chopper<br><small>The whole island will come for you</small>` : null,
-    use: () => { if (quest.step !== 4) return; quest.step = 5; quest.killsStep = 0; quest.exfilT = 75; notify('EXFIL CALLED', 'Survive until the chopper arrives', 3); sndSting(); }
+    use: () => { if (quest.step !== 4) return; quest.step = 5; quest.killsStep = 0; quest.exfilT = 75; qnotify('EXFIL CALLED', 'Survive until the chopper arrives', 3); sndSting(); }
   });
 }
 function updateHeli(dt) {
@@ -5637,9 +5677,11 @@ function updateHeli(dt) {
     heli.rotor.rotation.y += dt * 28; heli.tail.rotation.z += dt * 40;
     if (Math.random() < 0.3) for (let i = 0; i < 2; i++) PFX.emit(s.x + rand(-8, 8), 0.2, s.z + rand(-8, 8), rand(-6, 6), rand(0.5, 1.5), rand(-6, 6), 0.4, 0.38, 0.35, 0.3 * k, 0.6, 1, 0, 1.5, 1);
   }
-  if (quest.exfilT <= 0 && quest.step === 5) { quest.step = 6; notify('BOARD THE CHOPPER', 'Get to the helipad!', 3); }
-  if (quest.step === 6) {
-    if (Math.hypot(player.pos.x - s.x, player.pos.z - s.z) < 6.5) { quest.boardT += dt; if (quest.boardT > 2) gameOver(true); }
+  if (quest.exfilT <= 0 && quest.step === 5 && !NET.guest) { quest.step = 6; qnotify('BOARD THE CHOPPER', 'Get to the helipad!', 3); }
+  if (quest.step === 6 && !NET.guest) {
+    const R = NET.on && NET.remote && NET.remote.got ? NET.remote : null;
+    const onPad = q => Math.hypot(q.x - s.x, q.z - s.z) < 6.5;
+    if ((onPad(player.pos) || player.state !== 'alive') && (!R || onPad(R.pos) || R.state !== 'alive') && (player.state === 'alive' || (R && R.state === 'alive'))) { quest.boardT += dt; if (quest.boardT > 2) { if (NET.on) netSend({ t: 'over', won: true }); gameOver(true); } }
     else quest.boardT = 0;
   }
   // red smoke flare on the pad
@@ -5794,7 +5836,7 @@ const PU = {
   ammo: { label: 'MAX AMMO', icon: 'A' }, insta: { label: 'INSTA-KILL', icon: '☠' }, double: { label: 'DOUBLE POINTS', icon: 'x2' },
   nuke: { label: 'NUKE', icon: '☢' }, bonus: { label: 'BONUS POINTS', icon: '$' },
 };
-const pickups = [];
+const pickups = []; let PU_ID = 0;
 const puMat = std({ color: 0x103a10, emissive: 0x50ff50, emissiveIntensity: 2.2, metalness: 0.3, roughness: 0.3 });
 function puModel(type) {
   const g = new THREE.Group();
@@ -5810,14 +5852,16 @@ function dropPowerup(pos, type) {
   if (pickups.length >= 4) return;
   type = type || pick(['ammo', 'ammo', 'insta', 'double', 'double', 'nuke', 'bonus']);
   const g = puModel(type); g.position.copy(pos); g.position.y = 1.0; scene.add(g);
-  pickups.push({ type, g, t: 0 }); sndPickupSpawn(g.position);
+  pickups.push({ id: ++PU_ID, type, g, t: 0 }); sndPickupSpawn(g.position);
 }
 function updatePickups(dt) {
   for (let i = pickups.length - 1; i >= 0; i--) {
     const p = pickups[i]; p.t += dt;
     p.g.rotation.y += dt * 1.6; p.g.position.y = 1.0 + Math.sin(p.t * 2.5) * 0.15;
     p.g.visible = p.t < 20 || Math.sin(p.t * (p.t > 24 ? 30 : 14)) > 0;
-    if (Math.hypot(p.g.position.x - player.pos.x, p.g.position.z - player.pos.z) < 1.6 && Math.abs(player.pos.y - p.g.position.y) < 2.5) { applyPowerup(p.type); scene.remove(p.g); pickups.splice(i, 1); continue; }
+    if (NET.guest) continue;
+    const R = NET.on && NET.remote && NET.remote.got ? NET.remote : null;
+    if ((Math.hypot(p.g.position.x - player.pos.x, p.g.position.z - player.pos.z) < 1.6 && Math.abs(player.pos.y - p.g.position.y) < 2.5) || (R && R.state === 'alive' && Math.hypot(p.g.position.x - R.pos.x, p.g.position.z - R.pos.z) < 1.6 && Math.abs(R.pos.y - p.g.position.y) < 2.5)) { applyPowerup(p.type); if (NET.on) netSend({ t: 'pu', type: p.type }); scene.remove(p.g); pickups.splice(i, 1); continue; }
     if (p.t > 28) { scene.remove(p.g); pickups.splice(i, 1); }
   }
   if (powerups.insta > 0) powerups.insta -= dt; if (powerups.double > 0) powerups.double -= dt;
@@ -5827,7 +5871,7 @@ function applyPowerup(type) {
   if (type === 'ammo') { for (const w of player.weapons) if (w) { w.reserve = wstat(w, 'reserve'); } if (bench.w) bench.w.reserve = wstat({ id: bench.w.id, upg: bench.to }, 'reserve'); player.lethal = 4; }
   else if (type === 'insta') powerups.insta = 30;
   else if (type === 'double') powerups.double = 30;
-  else if (type === 'nuke') { $('flash').style.transition = 'none'; $('flash').style.opacity = 0.9; requestAnimationFrame(() => { $('flash').style.transition = 'opacity 1.2s'; $('flash').style.opacity = 0; }); sndExplosion(null, 1.2); for (const z of zombies) if (z.alive && z.kind !== 'brute' && z.state !== 'rise' && Math.hypot(z.x - player.pos.x, z.z - player.pos.z) < 90) { z.hp = 0; killZombie(z, false, 'nuke'); } player.points += 400; popPoints('+400'); }
+  else if (type === 'nuke') { $('flash').style.transition = 'none'; $('flash').style.opacity = 0.9; requestAnimationFrame(() => { $('flash').style.transition = 'opacity 1.2s'; $('flash').style.opacity = 0; }); sndExplosion(null, 1.2); if (!NET.guest) for (const z of zombies) if (z.alive && z.kind !== 'brute' && z.state !== 'rise' && (Math.hypot(z.x - player.pos.x, z.z - player.pos.z) < 90 || (NET.remote && NET.remote.got && Math.hypot(z.x - NET.remote.pos.x, z.z - NET.remote.pos.z) < 90))) { z.hp = 0; killZombie(z, false, 'nuke'); } player.points += 400; popPoints('+400'); }
   else if (type === 'bonus') addPoints(500);
 }
 
@@ -5840,17 +5884,19 @@ function pickKind() {
   const pS = clamp((L - 4) * 0.09, 0, 0.55), pR = clamp((L - 1) * 0.17, 0, 0.85), r = Math.random();
   if (r < pS) return 'sprinter'; if (r < pS + pR * (1 - pS)) return 'runner'; return 'walker';
 }
-function spawnZombie(kind, near = null, minD = 24, maxD = 55) {
+function spawnZombie(kind, near = null, minD = 24, maxD = 55, D = fDist) {
   const c = near || player.pos;
   for (let i = 0; i < 36; i++) {
     const a = rand(0, Math.PI * 2), r = rand(minD, maxD), x = c.x + Math.cos(a) * r, z = c.z + Math.sin(a) * r;
-    const k = fIdx(x, z); if (k < 0 || fBlocked[k] || fDist[k] === 65535 || fDist[k] > 48) continue;
+    const k = fIdx(x, z); if (k < 0 || fBlocked[k] || D[k] === 65535 || D[k] > 48) continue;
     if (!near && i < 24) { _v4.set(x - player.pos.x, 0, z - player.pos.z).normalize(); if (_v4.dot(_v2.set(camFwd.x, 0, camFwd.z).normalize()) > 0.5 && r < 42) continue; }
     return new Zombie(kind, MINX + (k % FW) * 2 + 1, MINZ + ((k / FW) | 0) * 2 + 1);
   }
   return null;
 }
 function updateSpawning(dt) {
+  if (NET.guest) return;
+  if (NET.on) hostFlow(dt);
   flowT -= dt;
   const c = fIdx(player.pos.x, player.pos.z);
   if ((c !== flowCell && flowT <= 0) || flowT < -1.5) { computeFlow(player.pos.x, player.pos.z); flowCell = c; flowT = 0.25; }
@@ -5859,30 +5905,32 @@ function updateSpawning(dt) {
   spawnT = Math.max(0.3, 2.3 - L * 0.14) * (boost ? 0.45 : 1);
   let alive = 0; for (const z of zombies) if (z.alive) alive++;
   const cap = Math.min(44, 7 + L * 2 + (boost ? 10 : 0));
-  if (alive < cap) spawnZombie(pickKind());
+  const R = NET.on && NET.remote && NET.remote.got && NET.remote.state === 'alive' ? NET.remote : null;
+  if (alive < cap + (R ? 6 : 0)) { if (R && Math.random() < 0.5) spawnZombie(pickKind(), R.pos, 24, 55, fDist2); else spawnZombie(pickKind()); }
 }
 function onZombieKilled(z, src) {
+  if (NET.guest) return;
   quest.killsStep++;
   if (quest.step === 0) for (const s of substations) if (s.charge < SUB_NEED && Math.hypot(z.x - s.pos.x, z.z - s.pos.z) < 14) { souls.push({ p: new V3(z.x, z.y + 1.2, z.z), s, t: 0 }); break; }
   if (z === quest.boss) bossKilled();
-  if (z.kind === 'elite') { addPoints(100); dropPowerup(new V3(z.x, 0, z.z)); }
-  else if (src !== 'nuke' && Math.random() < Math.min(0.06, 0.02 + threatLevel() * 0.003)) dropPowerup(new V3(z.x, 0, z.z));
+  if (z.kind === 'elite') { if (!REMOTE_HIT) addPoints(100); dropPowerup(new V3(z.x, 0, z.z)); }
+  else if (src !== 'nuke' && Math.random() < Math.min(0.5, Math.min(0.06, 0.02 + threatLevel() * 0.003) * CHEAT.luck)) dropPowerup(new V3(z.x, 0, z.z));
 }
 function bossBar(z) { }
 function bossKilled() {
   quest.boss = null; quest.step = 4; quest.killsStep = 0; addPoints(500);
-  notify('ABOMINATION DESTROYED', 'Call the exfil chopper from the south docks helipad &mdash; or keep surviving', 4);
+  qnotify('ABOMINATION DESTROYED', 'Call the exfil chopper from the south docks helipad &mdash; or keep surviving', 4);
   sndSting(false); dropPowerup(player.pos.clone().add(_v1.set(2, 0, 2)), 'ammo');
 }
 function updateQuest(dt) {
   if (quest.step === 2 && quest.broadcasting) {
     mast.ring.visible = true; mast.ring.rotation.y += dt * 0.4;
-    const inside = Math.hypot(player.pos.x - mast.zone.x, player.pos.z - mast.zone.z) < 14;
-    if (inside) quest.broadcastT += dt;
+    const inside = Math.hypot(player.pos.x - mast.zone.x, player.pos.z - mast.zone.z) < 14 || (NET.on && NET.remote && NET.remote.got && NET.remote.state === 'alive' && Math.hypot(NET.remote.pos.x - mast.zone.x, NET.remote.pos.z - mast.zone.z) < 14);
+    if (inside && !NET.guest) quest.broadcastT += dt;
     mast.screen.material.emissiveIntensity = 1.5 + Math.sin(NOW * 8) * 0.8;
-    if (quest.broadcastT >= 60) {
+    if (quest.broadcastT >= 60 && !NET.guest) {
       quest.broadcasting = false; mast.ring.visible = false; quest.step = 3; quest.killsStep = 0;
-      notify('SOMETHING ANSWERED', 'Kill the Abomination', 3.5); sndRoar(mast.zone);
+      qnotify('SOMETHING ANSWERED', 'Kill the Abomination', 3.5); sndRoar(mast.zone);
       setTimeout(() => { const b = spawnZombie('brute', mast.zone, 6, 14) || new Zombie('brute', mast.zone.x + 8, mast.zone.z + 8); b.questBound = true; quest.boss = b; }, 2500);
     }
   }
@@ -5894,13 +5942,14 @@ function updateQuest(dt) {
 
 // ---------------------------------------------------------------- player damage / down / end
 function damagePlayer(n, src) {
-  if (player.state !== 'alive' || player.god > 0 || gameState !== 'play') return;
+  if (player.state !== 'alive' || player.god > 0 || (gameState !== 'play' && !(NET.on && gameState === 'paused'))) return;
   player.hp -= n; player.lastHurt = NOW; sndHurt(); player.shake = Math.max(player.shake, 0.6);
   if (src) { const dx = player.pos.x - src.x, dz = player.pos.z - src.z, d = Math.hypot(dx, dz) || 1; player.vel.x += dx / d * 3; player.vel.z += dz / d * 3; }
   if (player.hp <= 0) { player.hp = 0; playerDown(); }
 }
 function playerDown() {
   if (player.perks.has('second')) { player.state = 'down'; player.downT = 3.2; player.perks.delete('second'); ws.reload = null; notify('SECOND WIND', 'Getting back up&hellip;', 2.5); }
+  else if (NET.on && NET.remote) { player.state = 'down'; player.bleed = true; player.downT = NET_BLEED; ws.reload = null; notify('YOU ARE DOWN', `${esc(NET.remote.name)} can revive you`, 2.5); netSend(myState()); checkWipe(); }
   else { player.state = 'dead'; setTimeout(() => gameOver(false), 1600); }
 }
 function selfRevive() {
@@ -5913,7 +5962,7 @@ function gameOver(won) {
   $('hud').classList.add('hidden'); $('scrOver').classList.remove('hidden');
   $('overTitle').textContent = won ? 'ESCAPED' : 'YOU DIED';
   $('overTitle').style.color = won ? '#7dff8a' : '';
-  $('overSub').textContent = won ? 'You got off Deadwater alive' : `Threat level ${threatLevel()} on Deadwater Estate`;
+  $('overSub').textContent = won ? 'You got out of Night City alive' : `Threat level ${threatLevel()} in Night City`;
   const m = Math.floor(stats.time / 60), s = Math.floor(stats.time % 60);
   $('overStats').innerHTML = `Survived <b>${m}m ${s}s</b><br>Kills <b>${stats.kills}</b> &middot; Headshots <b>${stats.heads}</b><br>Points earned <b>${stats.earned}</b><br>Main quest step <b>${Math.min(quest.step, 6)}/6</b> &middot; Wonder pieces <b>${quest.pieces}/5</b>`;
 }
@@ -5930,7 +5979,7 @@ function updateNotify(dt) {
     else $('notify').style.opacity = 0;
   }
 }
-const markerEls = [];
+const markerEls = [], _mkP = new V3();
 function questMarkers() {
   const m = [];
   if (quest.step === 0) for (const s of substations) if (s.charge < SUB_NEED) m.push([s.pos, `${s.label} substation ${s.charge}/${SUB_NEED}`, '']);
@@ -5940,6 +5989,7 @@ function questMarkers() {
   if (quest.step >= 4) m.push([SITES.lz, 'Helipad', '']);
   if (crate.state !== 'moving') m.push([crate.g.position, 'Supply crate', 'gold']);
   if (bench.state === 'ready') m.push([bench.g.position, 'Collect weapon', 'gold']);
+  if (NET.on && NET.remote && NET.remote.got) { const R = NET.remote; m.push([_mkP.set(R.pos.x, R.pos.y + 0.3, R.pos.z), R.state === 'alive' ? R.name : `${R.name} &mdash; DOWN`, R.state === 'alive' ? 'ally' : 'red']); }
   return m;
 }
 function updateMarkers() {
@@ -5955,7 +6005,7 @@ function updateMarkers() {
     if (_v1.z > 1) { x = (W - x) < W / 2 ? 40 : W - 40; y = H * 0.42; }
     x = clamp(x, 40, W - 40); y = clamp(y, 60, H - 40);
     e.style.display = 'block'; e.className = 'mk ' + cls; e.style.left = x + 'px'; e.style.top = y + 'px';
-    e.lastChild.textContent = `${label} ${Math.round(d)}m`;
+    e.lastChild.innerHTML = `${label} ${Math.round(d)}m`;
   });
 }
 function questText() {
@@ -5994,11 +6044,12 @@ function updateHUD(dt) {
   cr.style.opacity = (ws.adsT > 0.4 || player.sprint || !w || ws.sw) ? 0 : 1;
   cr.style.setProperty('--s', (6 + spread * 520).toFixed(1) + 'px');
   $('downed').style.display = player.state === 'down' ? 'flex' : 'none';
-  if (player.state === 'down') setH('downTxt', `Second Wind: ${Math.max(0, player.downT).toFixed(1)}s`);
+  if (player.state === 'down') setH('downTxt', player.bleed ? `Bleeding out: ${Math.max(0, player.downT).toFixed(0)}s &mdash; ${esc(NET.remote?.name || 'your partner')} can revive you` : `Second Wind: ${Math.max(0, player.downT).toFixed(1)}s`, 'innerHTML');
   setH('tpHint', `${inp.usingPad ? 'VIEW' : 'T'}: ${player.tp ? 'first' : 'third'} person`);
   updateMarkers();
 }
 function updateInteract(dt) {
+  if (NET.on && netRevive(dt)) return;
   let best = null, bd = 99;
   if (player.state === 'alive') for (const it of interacts) {
     const p = it.dyn ? it.dyn() : it.pos;
@@ -6010,7 +6061,7 @@ function updateInteract(dt) {
   const pr = $('prompt');
   if (best) {
     setH('prompt', best.t, 'innerHTML'); pr.style.opacity = 1; pr.classList.toggle('deny', !!(best.it.deny && best.it.deny()));
-    if (inp.use) best.it.use();
+    if (inp.use) { if (best.it.q && NET.guest) netSend({ t: 'use', i: interacts.indexOf(best.it) }); else best.it.use(); }
   } else pr.style.opacity = 0;
 }
 
@@ -6034,11 +6085,11 @@ function startGame() {
   $('scrMenu').classList.add('hidden'); $('hud').classList.remove('hidden');
   gameState = 'play'; NOW = 0;
   lockPointer();
-  notify('DEADWATER ESTATE', 'The bridges are sealed. Restore the power.', 3.5);
+  notify('NIGHT CITY', 'The bridges are sealed. Restore the power.', 3.5);
 }
 function pauseGame() {
   if (gameState !== 'play') return;
-  gameState = 'paused'; $('scrPause').classList.remove('hidden');
+  gameState = 'paused'; $('scrPause').classList.remove('hidden'); $('btnDrone').classList.toggle('hidden', NET.on); $('pauseCoop').classList.toggle('hidden', !NET.on);
   $('pauseInfo').textContent = `Threat ${threatLevel()} · ${stats.kills} kills · ${player.points} pts`;
   if (document.pointerLockElement) document.exitPointerLock();
 }
@@ -6128,6 +6179,7 @@ function step(dt) {
   updatePlayerModel(dt);
   updateSpawning(dt);
   updateZombies(dt);
+  netStep(dt);
   updateProjectiles(dt);
   updateSouls(dt);
   updateCrate(dt); updateBench(dt); updateQuest(dt); updateHeli(dt); updateCraft(dt); updatePickups(dt);
@@ -6140,7 +6192,7 @@ function render(dt) {
   if (WORLD.sky) WORLD.sky.position.copy(camera.position);
   if (sun) { sun.position.copy(player.pos).add(SUN_OFF); sun.target.position.copy(player.pos); }
   // the pause screen and the drone cam keep every effect frozen in place
-  const live = gameState !== 'paused' && gameState !== 'drone';
+  const live = (gameState !== 'paused' || NET.on) && gameState !== 'drone';
   if (PFX && live) { PFX.update(dt); PADD.update(dt); updateLines(dt); updateFlashLights(dt); }
   // ambient embers around the player
   if (PADD && live && Math.random() < 0.6) PADD.emit(camera.position.x + rand(-25, 25), camera.position.y + rand(-2, 8), camera.position.z + rand(-25, 25), rand(-0.3, 0.3), rand(0.1, 0.5), rand(-0.3, 0.3), 1.6, 0.6, 0.25, 0.8, 0.05, rand(2, 4), -0.05, 0.2);
@@ -6157,6 +6209,7 @@ function frame(now) {
     NOW += dt;
     if (inp.pause) pauseGame(); else { step(dt); adaptRes(dt); }
   } else if (gameState === 'paused') {
+    if (NET.on) { netIdleInput(); NOW += dt; step(dt); }
     if (SL.open) { if (pbD(1)) closeSoundLab(); } else if (pbD(9) || pbD(0)) resumeGame(); else if (pbD(3)) enterDrone(false);
   } else if (gameState === 'drone') {
     updateDrone(dt);
@@ -6170,7 +6223,7 @@ function frame(now) {
   if (gameState === 'play' || gameState === 'paused' || gameState === 'drone') {
     // the horde chant swells with the zombies around you and fades out while paused
     let near = 0;
-    if (gameState === 'play') for (const z of zombies) if (z.alive && Math.hypot(z.x - player.pos.x, z.z - player.pos.z) < 30) near++;
+    if (gameState === 'play' || NET.on) for (const z of zombies) if (z.alive && Math.hypot(z.x - player.pos.x, z.z - player.pos.z) < 30) near++;
     updateAudio(dt, near, threatLevel());
   }
   endInputFrame();
@@ -6214,6 +6267,7 @@ async function init() {
     renderer.compile(scene, camera);
     gameState = 'ready'; loadMs = performance.now() - t0;
     $('btnPlay').disabled = false; $('btnPlay').textContent = 'Play';
+    netLocalReady();
     setLoad(ok ? 'Ready. Click Play (or press A / Start on a gamepad).' : 'Ready (character model unavailable offline, using fallback bodies).');
   } catch (e) {
     console.error(e); setLoad('Failed to load: ' + e.message);
@@ -6531,6 +6585,511 @@ function initMenuArt() {
 }
 // the title font comes from the web: wait for it briefly, then paint either way
 Promise.race([document.fonts ? document.fonts.load('80px Creepster') : Promise.resolve(), new Promise(r => setTimeout(r, 2500))]).catch(() => { }).then(initMenuArt);
+
+// ============================================================================
+// CO-OP: two players over WebRTC (PeerJS, loaded on demand). The host runs the
+// world (zombies, spawning, quest, power-ups); the guest mirrors it, runs its
+// own player, and sends its hits to the host. Points, guns and perks are per player.
+// ============================================================================
+const NET = {
+  on: false, host: false, guest: false, peer: null, conn: null, code: '', name: 'Player',
+  remote: null, zmap: new Map(), sendT: 0, worldT: 0, flowT: 0, flowCell: -1, applying: false,
+  ready: false, remoteReady: false, started: false, reviveT: 0,
+};
+const NET_PREFIX = 'deadwater-estate-';
+const NET_BLEED = 30, NET_REVIVE = 3;
+let REMOTE_HIT = false;
+const ZKINDS = ['walker', 'runner', 'sprinter', 'brute', 'elite', 'bloater', 'crawler', 'bride'];
+const r2 = v => Math.round(v * 100) / 100;
+try { NET.name = localStorage.getItem('deadwater.name') || 'Player'; } catch (e) { }
+
+function netSend(m) { if (NET.conn && NET.conn.open) { try { NET.conn.send(m); } catch (e) { } } }
+function qnote(title, sub = '', dur = 2.5) {
+  if (NET.guest) return;            // the host's copy arrives over the wire
+  notify(title, sub, dur);
+  if (NET.on) netSend({ t: 'note', a: [title, sub, dur] });
+}
+function coopStatus(t) { $('coopStatus').innerHTML = t; }
+async function loadPeer() {
+  const mod = await import('https://cdn.jsdelivr.net/npm/peerjs@1.5.4/+esm');
+  return mod.Peer || mod.default?.Peer || mod.default;
+}
+function makeCode() { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s = ''; for (let i = 0; i < 5; i++) s += A[(Math.random() * A.length) | 0]; return s; }
+function saveName() { NET.name = ($('coopName').value || 'Player').trim().slice(0, 14) || 'Player'; try { localStorage.setItem('deadwater.name', NET.name); } catch (e) { } }
+
+async function hostCoop() {
+  saveName();
+  if (NET.peer) return;
+  $('btnHost').disabled = $('btnJoin').disabled = true;
+  coopStatus('Opening a room&hellip;');
+  try {
+    const Peer = await loadPeer();
+    const tryOpen = () => new Promise((res, rej) => {
+      const code = makeCode(), p = new Peer(NET_PREFIX + code, { debug: 1 });
+      p.on('open', () => res([p, code]));
+      p.on('error', e => { p.destroy(); rej(e); });
+    });
+    let p, code;
+    for (let i = 0; i < 3 && !p; i++) { try { [p, code] = await tryOpen(); } catch (e) { if (i === 2) throw e; } }
+    NET.peer = p; NET.code = code; NET.host = true;
+    const link = location.origin + location.pathname + '?join=' + code;
+    coopStatus(`Room code <b class=code>${code}</b><br>Send your partner this link:<br><input id=coopLink readonly value="${link}"> <button class="btn alt sm" id=btnCopy>Copy</button><br><span class=wait>Waiting for your partner to join&hellip;</span>`);
+    $('btnCopy').onclick = () => { $('coopLink').select(); navigator.clipboard?.writeText(link); $('btnCopy').textContent = 'Copied'; };
+    p.on('connection', c => {
+      if (NET.conn && NET.conn.open) { c.on('open', () => { c.send({ t: 'full' }); setTimeout(() => c.close(), 500); }); return; }
+      wireConn(c);
+    });
+    p.on('disconnected', () => { if (!NET.started) try { p.reconnect(); } catch (e) { } });
+  } catch (e) {
+    console.error(e); coopStatus('Could not open a room: ' + (e.type || e.message) + '. Check your connection and try again.');
+    NET.peer = null; NET.host = false; $('btnHost').disabled = $('btnJoin').disabled = false;
+  }
+}
+async function joinCoop(code) {
+  saveName();
+  code = (code || $('coopCode').value).trim().toUpperCase();
+  if (!code) { coopStatus('Type the room code your partner gave you.'); return; }
+  if (NET.peer) return;
+  $('btnHost').disabled = $('btnJoin').disabled = true;
+  coopStatus('Connecting to room <b class=code>' + code + '</b>&hellip;');
+  try {
+    const Peer = await loadPeer();
+    const p = new Peer({ debug: 1 }); NET.peer = p; NET.guest = true; NET.code = code;
+    p.on('open', () => wireConn(p.connect(NET_PREFIX + code, { reliable: true, serialization: 'json' })));
+    p.on('error', e => {
+      console.error(e);
+      coopStatus(e.type === 'peer-unavailable' ? `No room called <b class=code>${code}</b>. Check the code (the host must keep the game open).` : 'Connection failed: ' + (e.type || e.message));
+      try { p.destroy(); } catch (x) { } NET.peer = null; NET.guest = false; $('btnHost').disabled = $('btnJoin').disabled = false;
+    });
+  } catch (e) {
+    console.error(e); coopStatus('Could not load the networking library: ' + e.message);
+    NET.peer = null; NET.guest = false; $('btnHost').disabled = $('btnJoin').disabled = false;
+  }
+}
+function wireConn(c) {
+  NET.conn = c;
+  c.on('open', () => {
+    NET.on = true;
+    netSend({ t: 'hi', name: NET.name, ready: gameState === 'ready' });
+    coopStatus(NET.host ? 'Partner connected&hellip;' : 'Connected! Waiting for the host to start&hellip;');
+  });
+  c.on('data', onNet);
+  c.on('close', onNetClose);
+  c.on('error', e => console.warn('conn error', e));
+}
+function onNetClose() {
+  if (!NET.on) return;
+  const wasGuest = NET.guest;
+  if (NET.remote) { removeAvatar(NET.remote); NET.remote = null; }
+  NET.conn = null; NET.remoteReady = false;
+  if (!NET.started) { coopStatus('Your partner left. ' + (NET.host ? 'Waiting for someone to join&hellip;' : '')); $('btnCoopStart').classList.add('hidden'); if (wasGuest) { NET.on = false; } return; }
+  if (wasGuest) { if (gameState !== 'over') { gameOver(false); $('overTitle').textContent = 'HOST LEFT'; $('overSub').textContent = 'The host closed the game'; } }
+  else { notify('PARTNER DISCONNECTED', 'You are on your own now', 3.5); NET.on = false; NET.host = false; }
+}
+function netUpdateStartBtn() {
+  if (!NET.host) return;
+  const ok = NET.remoteReady && gameState === 'ready';
+  $('btnCoopStart').classList.toggle('hidden', !ok);
+  if (ok) coopStatus(`<b>${esc(NET.remote?.name || 'Partner')}</b> is in. Press Start when you are both ready.`);
+}
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function coopStartPressed() {
+  if (!NET.host || !NET.remoteReady || gameState !== 'ready') return;
+  netSend({ t: 'start' }); netBeginMatch();
+}
+function netBeginMatch() {
+  NET.started = true;
+  if (NET.guest) { player.pos.x += 2; player.pos.z += 1.5; }
+  startGame();
+  notify('CO-OP', `Playing with ${esc(NET.remote?.name || 'your partner')}. Hold F on a downed partner to revive them.`, 4);
+}
+// called when the local game has finished loading
+function netLocalReady() { NET.ready = true; if (NET.on) netSend({ t: 'hi', name: NET.name, ready: true }); netUpdateStartBtn(); if (NET.pendingStart) { NET.pendingStart = false; netBeginMatch(); } }
+
+// ---------------------------------------------------------------- remote player avatar
+function makeAvatar(name) {
+  const obj = new THREE.Group(); obj.rotation.order = 'YXZ'; scene.add(obj);
+  const rig = SOLDIER ? new GLBRig(null) : new ProcRig('player'); obj.add(rig.root);
+  rig.root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
+  const R = { name, obj, rig, guns: {}, pos: new V3(SITES.spawn.x, 0, SITES.spawn.z), tpos: new V3(SITES.spawn.x, 0, SITES.spawn.z), yaw: 0, tyaw: 0, pitch: 0, hs: 0, sp: false, st: 'stand', sl: false, state: 'alive', w: null, u: 0, downT: 0, hp: 100, got: false, lean: 0 };
+  obj.visible = false;
+  return R;
+}
+function removeAvatar(R) { scene.remove(R.obj); for (const k in R.guns) scene.remove(R.guns[k].g); }
+const _ae = new THREE.Euler(0, 0, 0, 'YXZ'), _af = new V3(), _aq = new THREE.Quaternion();
+function updateAvatar(R, dt) {
+  if (!R.got) return;
+  R.obj.visible = true;
+  if (R.pos.distanceToSquared(R.tpos) > 25) R.pos.copy(R.tpos); else R.pos.lerp(R.tpos, 1 - Math.exp(-14 * dt));
+  let d = R.tyaw - R.yaw; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; R.yaw += d * (1 - Math.exp(-16 * dt));
+  const down = R.state !== 'alive', prone = R.st === 'prone' && !R.sl;
+  R.lean = damp(R.lean, down || prone ? 1.45 : R.sl ? -0.45 : 0, 9, dt);
+  R.obj.position.copy(R.pos); R.obj.position.y += R.lean > 0 ? R.lean / 1.45 * 0.25 : 0;
+  R.obj.rotation.set(R.lean, R.yaw + Math.PI, 0);
+  R.rig.loco(dt, down ? 0 : R.hs * (R.sp ? 1.25 : 1) * (R.st === 'crouch' ? 1.5 : 1), 1.5, 4.6, false);
+  R.obj.updateMatrixWorld(true);
+  _ae.set(R.pitch, R.yaw, 0, 'YXZ'); _aq.setFromEuler(_ae); _af.set(0, 0, -1).applyQuaternion(_aq);
+  for (const k in R.guns) R.guns[k].g.visible = false;
+  if (R.rig instanceof GLBRig && !down && !R.sp) {
+    const b = R.rig.b; _v2.crossVectors(UP, _af).normalize();
+    aimBone(b.rArm, _v3.copy(_af).addScaledVector(_v2, -0.35).addScaledVector(UP, -0.25).normalize(), 0.9);
+    aimBone(b.rFore, _v3.copy(_af).addScaledVector(_v2, 0.25).normalize(), 0.9);
+    aimBone(b.lArm, _v3.copy(_af).addScaledVector(_v2, 0.35).addScaledVector(UP, -0.25).normalize(), 0.9);
+    aimBone(b.lFore, _v3.copy(_af).addScaledVector(_v2, -0.55).normalize(), 0.9);
+  }
+  if (R.w && GUNS[R.w] && !down) {
+    if (!R.guns[R.w]) { const s = GUNS[R.w](); s.g.scale.setScalar(1.05); s.g.traverse(o => { if (o.isMesh) o.castShadow = true; }); scene.add(s.g); R.guns[R.w] = s; }
+    const s = R.guns[R.w]; s.g.visible = true;
+    if (s.upgT !== R.u) { upgradeModel(s, R.u); s.upgT = R.u; }
+    R.rig.handWorld(s.g.position, true); s.g.quaternion.copy(_aq);
+    if (R.sp) s.g.quaternion.multiply(_q1.setFromEuler(new THREE.Euler(-0.6, 0.6, 0)));
+  }
+}
+function avatarMuzzle(R, out) {
+  const s = R && R.w && R.guns[R.w];
+  if (s && s.g.visible && s.muzzle) return s.g.localToWorld(out.copy(s.muzzle));
+  return out.set(R ? R.pos.x : 0, (R ? R.pos.y : 0) + 1.5, R ? R.pos.z : 0);
+}
+
+// ---------------------------------------------------------------- messages
+function myState() {
+  const P = player, w = curW();
+  return { t: 'ps', p: [r2(P.pos.x), r2(P.pos.y), r2(P.pos.z)], y: r2(P.yaw), pi: r2(P.pitch), hs: r2(P.hspeed), sp: P.sprint ? 1 : 0, st: P.stance, sl: P.slideT > 0 ? 1 : 0, s: P.state, dt: r2(P.downT), w: w ? w.id : null, u: w ? w.upg | 0 : 0, hp: Math.round(P.hp) };
+}
+function zSnap() {
+  const out = [];
+  for (const z of zombies) {
+    if (z.mirrorGone) continue;
+    const f = (z.state === 'rise' ? 1 : 0) | (z.crawl ? 2 : 0) | (z.state === 'dead' ? 4 : 0) | (z.headless ? 8 : 0);
+    out.push([z.id, ZKINDS.indexOf(z.kind), r2(z.x), r2(z.y), r2(z.z), r2(z.yaw), r2(z.curSpd), f, z.atkT >= 0 ? r2(z.atkT) : -1, Math.round(z.hp), Math.round(z.maxHp), r2(z.scale)]);
+  }
+  return out;
+}
+function worldSnap() {
+  const q = quest;
+  return {
+    t: 'w', q: { step: q.step, killsStep: q.killsStep, parts: q.parts, broadcasting: q.broadcasting, broadcastT: r2(q.broadcastT), exfilT: r2(q.exfilT), boardT: r2(q.boardT) },
+    boss: q.boss ? q.boss.id : 0, sub: substations.map(s => s.charge), pt: parts.map(p => p.taken ? 1 : 0),
+    pu: pickups.map(p => [p.id, p.type, r2(p.g.position.x), r2(p.g.position.z), r2(p.t)]), ins: r2(powerups.insta), dbl: r2(powerups.double),
+  };
+}
+function onNet(m) {
+  if (!m || typeof m !== 'object') return;
+  NET.applying = true;
+  try { handleNet(m); } catch (e) { console.error('net message failed', m.t, e); }
+  NET.applying = false;
+}
+function handleNet(m) {
+  switch (m.t) {
+    case 'hi':
+      if (!NET.remote) NET.remote = makeAvatar(m.name || 'Partner');
+      NET.remote.name = String(m.name || 'Partner').slice(0, 14);
+      NET.remoteReady = !!m.ready;
+      if (NET.guest && !NET.started) coopStatus(`Connected to <b>${esc(NET.remote.name)}</b>. Waiting for them to press Start&hellip;`);
+      netUpdateStartBtn();
+      break;
+    case 'full': coopStatus('That room already has two players.'); break;
+    case 'start': if (NET.guest && !NET.started) { if (gameState === 'ready') netBeginMatch(); else NET.pendingStart = true; } break;
+    case 'ps': {
+      const R = NET.remote; if (!R) break;
+      R.tpos.set(m.p[0], m.p[1], m.p[2]); if (!R.got) { R.pos.copy(R.tpos); R.got = true; }
+      R.tyaw = m.y; R.pitch = m.pi; R.hs = m.hs; R.sp = !!m.sp; R.st = m.st; R.sl = !!m.sl; R.w = m.w; R.u = m.u; R.hp = m.hp; R.downT = m.dt;
+      if (R.state !== m.s) { const was = R.state; R.state = m.s; if (m.s === 'down' && was === 'alive') notify(`${esc(R.name).toUpperCase()} IS DOWN`, 'Get to them and hold F to revive', 3); checkWipe(); }
+      break;
+    }
+    case 'z': if (NET.guest) applyZombies(m.z); break;
+    case 'w': if (NET.guest) applyWorld(m); break;
+    case 'hit': if (NET.host) remoteHit(m); break;
+    case 'kc': if (NET.guest) killCredit(m); break;
+    case 'pts': addPoints(m.n); break;
+    case 'dmg': damagePlayer(m.n, { x: m.x, z: m.z }); break;
+    case 'sh': {
+      const a = avatarMuzzle(NET.remote, new V3()), b = new V3(m.b[0], m.b[1], m.b[2]);
+      addLine(a, b, [1.2, 0.9, 0.5], 0.05); lightFlash(a, 12, 0.06);
+      const d = WDEF[m.w]; if (d && d.snd) sndShot(m.u ? { ...d.snd, f: d.snd.f * 0.8 } : d.snd, a, 0.8);
+      break;
+    }
+    case 'ex': { const p = new V3(m.p[0], m.p[1], m.p[2]); explosionFx(p, m.s ? m.r * 0.6 : m.r); lightFlash(p, m.s ? 30 : 90, m.s ? 0.15 : 0.35); sndExplosion(p, m.s ? 0.5 : 1); break; }
+    case 'note': notify(m.a[0], m.a[1], m.a[2]); sndSting(false); break;
+    case 'pu': applyPowerup(m.type); break;
+    case 'use': if (NET.host) { const it = interacts[m.i]; if (it && it.q) it.use(); } break;
+    case 'rev': if (player.state === 'down' && player.bleed) { player.state = 'alive'; player.bleed = false; player.hp = player.maxHp; player.god = 2; notify('REVIVED', `${esc(NET.remote?.name || 'Your partner')} got you up`, 2); } break;
+    case 'over': if (gameState !== 'over') gameOver(!!m.won); break;
+  }
+}
+// ---- guest: mirror the host's zombies
+function applyZombies(list) {
+  const seen = new Set();
+  for (const a of list) {
+    const [id, ki, x, y, zz, yaw, spd, f, atk, hp, maxHp, sc] = a;
+    seen.add(id);
+    let z = NET.zmap.get(id);
+    if (!z) {
+      if (f & 4) continue;                 // already dead before we ever saw it
+      ZMIRROR = true; z = new Zombie(ZKINDS[ki] || 'walker', x, zz); ZMIRROR = false;
+      z.id = id; NET.zmap.set(id, z);
+      z.scale = sc; z.obj.scale.setScalar(sc);
+      z.y = y; z.yaw = yaw;
+    }
+    z.nx = x; z.ny = y; z.nz = zz; z.nyaw = yaw; z.nspd = spd; z.maxHp = maxHp;
+    if (z.state === 'dead') continue;
+    z.hp = Math.min(z.hp, hp);
+    if ((f & 2) && !z.crawl) z.makeCrawler(false);
+    if (f & 4) { zMirrorDie(z, !!(f & 8)); continue; }
+    z.state = (f & 1) ? 'rise' : 'chase';
+    if (atk >= 0) { if (z.atkT < 0 || Math.abs(z.atkT - atk) > 0.2) z.atkT = atk; } else z.atkT = -1;
+  }
+  for (const [id, z] of NET.zmap) {
+    if (seen.has(id)) continue;
+    NET.zmap.delete(id);
+    if (z.state !== 'dead') { scene.remove(z.obj); const i = zombies.indexOf(z); if (i >= 0) zombies.splice(i, 1); }
+  }
+}
+function zMirrorDie(z, head) {
+  if (z.state === 'dead') return;
+  z.state = 'dead'; z.deadT = 0; z.fall = head ? (Math.random() < 0.5 ? -1 : 1) : -1; z.kill = null;
+  if (head && !z.headless) { z.rig.popHead(); z.headless = true; bloodBurst(z.head, 30, 1.5); }
+  sndSquelch(_v4.set(z.x, z.y + 1, z.z));
+}
+function updateZombiesMirror(dt) {
+  let ragActive = 0;
+  for (const z of zombies) if (z.rd && !z.rd.sleep) ragActive++;
+  const pp = player.pos;
+  for (let zi = zombies.length - 1; zi >= 0; zi--) {
+    const z = zombies[zi];
+    if (z.state === 'dead') {
+      if (!z.deathDone) { z.deathDone = true; onZombieDeath(z, ragActive); if (z.rd) ragActive++; }
+      z.deadT += dt;
+      if (z.rd) { if (!z.rd.sleep) { stepRagdoll(z, dt); if (z.deadT > 3.2) z.rd.sleep = true; } }
+      else { const f = Math.min(1, z.deadT / 0.55); z.obj.rotation.x = (z.fall || -1) * (f * f) * 1.45; }
+      if (z.deadT > 4) z.obj.position.y -= dt * 0.35;
+      if (z.deadT > 6.5) { scene.remove(z.obj); zombies.splice(zi, 1); if (NET.zmap.get(z.id) === z) NET.zmap.delete(z.id); }
+      continue;
+    }
+    z.t += dt;
+    if (z.nx !== undefined) {
+      const k = 1 - Math.exp(-14 * dt);
+      if (Math.hypot(z.nx - z.x, z.nz - z.z) > 4) { z.x = z.nx; z.z = z.nz; z.y = z.ny; }
+      else { z.x = lerp(z.x, z.nx, k); z.z = lerp(z.z, z.nz, k); z.y = lerp(z.y, z.ny, k); }
+      let d = z.nyaw - z.yaw; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; z.yaw += d * k;
+    }
+    if (z.atkT >= 0) { z.atkT += dt; if (z.atkT > 0.9) z.atkT = -1; }
+    z.obj.position.set(z.x, z.y, z.z); z.obj.rotation.y = z.yaw; z.obj.rotation.x = 0;
+    z.curSpd = z.state === 'rise' ? 0 : (z.nspd || 0);
+    z.rig.loco(dt, z.curSpd);
+    zPose(z, dt);
+    if (z.hitFlash > 0) z.hitFlash -= dt;
+    z.groanT -= dt;
+    if (z.groanT <= 0) {
+      z.groanT = z.kind === 'bride' ? rand(6, 12) : rand(9, 20);
+      if (Math.hypot(pp.x - z.x, pp.z - z.z) < 50) zVoice(z.chestW, pick(ZVOX[z.crawl ? 'crawler' : z.kind] || ZVOX.walker), z.voiceP, 1, zTag(z));
+    }
+  }
+}
+function applyWorld(m) {
+  const wasStep = quest.step;
+  Object.assign(quest, m.q);
+  if (quest.step >= 1 && !power) { const s = quest.step; powerOn(); quest.step = s; }
+  m.sub.forEach((c, i) => { if (substations[i]) substations[i].charge = c; });
+  m.pt.forEach((t, i) => { const p = parts[i]; if (!p) return; p.taken = !!t; p.g.visible = power && !p.taken && quest.step === 1; });
+  quest.boss = m.boss ? NET.zmap.get(m.boss) || null : null;
+  powerups.insta = m.ins; powerups.double = m.dbl;
+  if (quest.step !== wasStep && quest.step === 2) mast.ring.visible = false;
+  // power-ups on the ground
+  const seen = new Set();
+  for (const [id, type, x, z, t] of m.pu) {
+    seen.add(id);
+    let p = pickups.find(o => o.id === id);
+    if (!p) { const g = puModel(type); g.position.set(x, 1, z); scene.add(g); p = { id, type, g, t }; pickups.push(p); sndPickupSpawn(g.position); }
+    p.t = t;
+  }
+  for (let i = pickups.length - 1; i >= 0; i--) if (!seen.has(pickups[i].id)) { scene.remove(pickups[i].g); pickups.splice(i, 1); }
+}
+// ---- host: apply a hit the guest landed
+function remoteHit(m) {
+  const z = zombies.find(o => o.id === m.id); if (!z || !z.alive) return;
+  HIT = m.dir ? { dir: new V3(...m.dir), point: m.pt ? new V3(...m.pt) : null, power: m.pw || 3, up: m.up || 0.6 } : null;
+  REMOTE_HIT = true;
+  const killed = damageZombie(z, m.d, !!m.h, m.s || 'gun');
+  REMOTE_HIT = false; HIT = null;
+  if (killed) netSend({ t: 'kc', id: z.id, h: m.h ? 1 : 0, el: z.kind === 'elite' ? 1 : 0 });
+}
+// ---- guest: the host confirmed one of our hits killed it
+function killCredit(m) {
+  const z = NET.zmap.get(m.id);
+  if (m.el) addPoints(100);
+  if (z && z.predKill) return;           // we already counted it
+  addPoints((m.h ? 50 : 25) - 10); hitmarker(true, !!m.h);
+  if (z) zMirrorDie(z, !!m.h);
+}
+// the guest's version of damageZombie: predict locally, tell the host
+function guestDamage(z, dmg, head, src) {
+  if (!z.alive) return false;
+  if (powerups.insta > 0 && z.kind !== 'brute') dmg = z.hp + 1;
+  z.hp -= dmg; z.hitFlash = 0.1;
+  netSend({ t: 'hit', id: z.id, d: Math.round(dmg), h: head ? 1 : 0, s: src, dir: HIT ? [r2(HIT.dir.x), r2(HIT.dir.y), r2(HIT.dir.z)] : null, pt: HIT && HIT.point ? [r2(HIT.point.x), r2(HIT.point.y), r2(HIT.point.z)] : null, pw: HIT ? HIT.power : 3, up: HIT ? HIT.up : 0.6 });
+  if (z.hp <= 0) { z.predKill = true; killZombie(z, head, src); return true; }
+  return false;
+}
+
+// ---------------------------------------------------------------- zombie targeting (host)
+const _zT = { pos: null, remote: false, state: 'alive' };
+function zChoose(z) {
+  const R = NET.remote;
+  _zT.pos = player.pos; _zT.remote = false; _zT.state = player.state;
+  if (!R || !R.got || !NET.on) return _zT;
+  const dl = Math.hypot(player.pos.x - z.x, player.pos.z - z.z), dr = Math.hypot(R.pos.x - z.x, R.pos.z - z.z);
+  const la = player.state === 'alive', ra = R.state === 'alive';
+  let useR;
+  if (la !== ra) useR = ra;
+  else useR = z.tgtR ? dr < dl + 4 : dr + 4 < dl;   // a little stickiness so they don't dither
+  z.tgtR = useR;
+  if (useR) { _zT.pos = R.pos; _zT.remote = true; _zT.state = R.state; }
+  return _zT;
+}
+function hurtRemote(n, z) { netSend({ t: 'dmg', n, x: r2(z.x), z: r2(z.z) }); }
+function hostFlow(dt) {
+  const R = NET.remote; if (!R || !R.got) return;
+  NET.flowT -= dt;
+  const rc = fIdx(R.pos.x, R.pos.z);
+  if ((rc !== NET.flowCell && NET.flowT <= 0) || NET.flowT < -1.5) {
+    computeFlow(R.pos.x, R.pos.z); fDist2.set(fDist); NET.flowCell = rc; NET.flowT = 0.3;
+    flowCell = -1; flowT = 0;   // makes updateSpawning rebuild the host's own field this frame
+  }
+}
+
+// ---------------------------------------------------------------- down / revive / wipe
+function checkWipe() {
+  if (!NET.on || !NET.remote || gameState === 'over') return;
+  const me = player.state !== 'alive', them = NET.remote.state !== 'alive';
+  if (me && them && NET.host) { netSend({ t: 'over', won: false }); gameOver(false); }
+}
+function netRespawn() {
+  const P = player;
+  P.bleed = false; P.state = 'alive'; P.perks.clear(); P.maxHp = 100; P.hp = 100; P.god = 3;
+  P.pos.copy(SITES.spawn); P.vel.set(0, 0, 0);
+  notify('YOU BLED OUT', 'Back at the park &mdash; your perks are gone', 3);
+}
+// revive prompt and progress; returns true when it took over the prompt this frame
+function netRevive(dt) {
+  const R = NET.remote, hb = $('holdbar');
+  if (!R || !R.got || R.state !== 'down' || player.state !== 'alive' || Math.hypot(R.pos.x - player.pos.x, R.pos.z - player.pos.z) > 3) { NET.reviveT = 0; hb.style.opacity = 0; return false; }
+  const need = NET_REVIVE * (player.perks.has('quick') ? 0.5 : 1);
+  setH('prompt', `${inp.usingPad ? 'Hold' : 'Hold'} <span class=k>${KEY()}</span> to revive ${esc(R.name)}`, 'innerHTML'); $('prompt').style.opacity = 1; $('prompt').classList.remove('deny');
+  if (inp.useHeld) { NET.reviveT += dt; hb.style.opacity = 1; hb.firstChild.style.width = Math.min(100, NET.reviveT / need * 100) + '%'; }
+  else { NET.reviveT = 0; hb.style.opacity = 0; }
+  if (NET.reviveT >= need) { NET.reviveT = 0; hb.style.opacity = 0; netSend({ t: 'rev' }); R.state = 'alive'; addPoints(100); notify('REVIVED ' + esc(R.name).toUpperCase(), '', 1.6); }
+  return true;
+}
+
+// ---------------------------------------------------------------- per frame
+function netStep(dt) {
+  if (!NET.on) return;
+  if (NET.remote) updateAvatar(NET.remote, dt);
+  NET.sendT -= dt;
+  if (NET.sendT <= 0) {
+    NET.sendT = 0.05;
+    netSend(myState());
+    if (NET.host) netSend({ t: 'z', z: zSnap() });
+  }
+  if (NET.host) { NET.worldT -= dt; if (NET.worldT <= 0) { NET.worldT = 0.25; netSend(worldSnap()); } }
+}
+// while paused in co-op the world keeps running: stand still and do nothing
+function netIdleInput() {
+  inp.moveX = inp.moveY = inp.mouseX = inp.mouseY = inp.padX = inp.padY = 0;
+  for (const k of ['fire', 'firePressed', 'ads', 'jump', 'crouchPressed', 'crouchHeld', 'prone', 'sprint', 'sprintHeld', 'reload', 'use', 'useHeld', 'melee', 'lethalHeld', 'lethalPressed', 'tactical', 'cycle', 'toggleView', 'pause']) inp[k] = false;
+  inp.slot = -1;
+}
+// keep the simulation (and the connection) alive when the tab is in the background
+setInterval(() => { if (document.hidden && NET.on && NET.started) frame(performance.now()); }, 50);
+
+// ---------------------------------------------------------------- menu wiring
+$('coopName').value = NET.name;
+$('btnCoop').addEventListener('click', () => { $('coopBox').classList.toggle('hidden'); });
+$('btnHost').addEventListener('click', hostCoop);
+$('btnJoin').addEventListener('click', () => joinCoop());
+$('coopCode').addEventListener('keydown', e => { if (e.key === 'Enter') joinCoop(); e.stopPropagation(); });
+$('coopName').addEventListener('keydown', e => e.stopPropagation());
+$('btnCoopStart').addEventListener('click', coopStartPressed);
+{
+  const j = new URLSearchParams(location.search).get('join');
+  if (j) { $('coopBox').classList.remove('hidden'); $('coopCode').value = j.toUpperCase(); coopStatus('Joining your partner&hellip;'); setTimeout(() => joinCoop(j), 300); }
+}
+window.NET = NET;
+
+// ============================================================================
+// SECRET CHEATS: type "brains" on the main menu or the pause screen.
+// Damage multiplier, luck multiplier (power-up drops + crate odds), super aim assist.
+// Aim assist: a gentle bullet magnetism for everyone, or a hard lock with super aim.
+// ============================================================================
+const CHEAT = { dmg: 1, luck: 1, superAim: false };
+try { Object.assign(CHEAT, JSON.parse(localStorage.getItem('deadwater.cheats') || '{}')); } catch (e) { }
+function saveCheats() { try { localStorage.setItem('deadwater.cheats', JSON.stringify(CHEAT)); } catch (e) { } }
+
+// pick the zombie the shot should bend toward; returns the aim point or null
+const _aaD = new V3(), _aaP = new V3();
+function aimAssistPoint(origin, cone, head) {
+  let best = null, bd = cone;
+  for (const z of zombies) {
+    if (!z.alive || z.state === 'rise') continue;
+    for (const p of head ? [z.head] : [z.head, z.chestW]) {
+      if (!p) continue;
+      _aaD.copy(p).sub(origin); const d = _aaD.length(); if (d > (head ? 90 : 60) || d < 0.5) continue;
+      const ang = Math.acos(clamp(_aaD.dot(camFwd) / d, -1, 1));
+      if (ang >= bd) continue;
+      _aaD.divideScalar(d);
+      if (rayCols(origin, _aaD, d) < d - 0.4) continue;   // behind a wall
+      bd = ang; best = p;
+    }
+  }
+  return best ? _aaP.copy(best) : null;
+}
+// the direction a shot actually leaves in (pellet spread is added around it)
+function assistedDir(origin, out) {
+  out.copy(camFwd);
+  if (CHEAT.superAim) { const p = aimAssistPoint(origin, 0.45, true); if (p) out.copy(p).sub(origin).normalize(); return out; }
+  if (!settings.aimAssist) return out;
+  const p = aimAssistPoint(origin, 0.035, false);   // gentle: ~2 degrees, pulls the shot halfway in
+  if (p) out.lerp(_aaD.copy(p).sub(origin).normalize(), 0.6).normalize();
+  return out;
+}
+// super aim also drags the camera onto heads while aiming or firing
+function superAimPull(dt) {
+  if (!CHEAT.superAim || !(inp.ads || inp.fire)) return;
+  const p = aimAssistPoint(camera.position, 0.45, true); if (!p) return;
+  _aaD.copy(p).sub(camera.position);
+  const wantYaw = Math.atan2(-_aaD.x, -_aaD.z), wantPitch = Math.atan2(_aaD.y, Math.hypot(_aaD.x, _aaD.z));
+  let dy = wantYaw - player.yaw; while (dy > Math.PI) dy -= Math.PI * 2; while (dy < -Math.PI) dy += Math.PI * 2;
+  const k = 1 - Math.exp(-18 * dt);
+  player.yaw += dy * k; player.pitch += (wantPitch - player.pitch) * k;
+}
+
+// ---------------------------------------------------------------- the secret menu
+let cheatBuf = '', cheatBack = null;
+addEventListener('keydown', e => {
+  if (!['ready', 'menu', 'paused'].includes(gameState) || e.target.tagName === 'INPUT') return;
+  if (e.key.length !== 1) return;
+  cheatBuf = (cheatBuf + e.key.toLowerCase()).slice(-6);
+  if (cheatBuf === 'brains') { cheatBuf = ''; openCheats(); }
+});
+function openCheats() {
+  cheatBack = gameState === 'paused' ? 'scrPause' : 'scrMenu';
+  $(cheatBack).classList.add('hidden'); $('scrCheats').classList.remove('hidden');
+  sndSting?.(false);
+  syncCheatUI();
+}
+function closeCheats() { $('scrCheats').classList.add('hidden'); $(cheatBack || 'scrMenu').classList.remove('hidden'); }
+function syncCheatUI() {
+  $('cDmg').value = CHEAT.dmg; $('vDmg').textContent = 'x' + CHEAT.dmg;
+  $('cLuck').value = CHEAT.luck; $('vLuck').textContent = 'x' + CHEAT.luck;
+  $('cAim').checked = CHEAT.superAim;
+}
+$('cDmg').addEventListener('input', e => { CHEAT.dmg = parseFloat(e.target.value); syncCheatUI(); saveCheats(); });
+$('cLuck').addEventListener('input', e => { CHEAT.luck = parseFloat(e.target.value); syncCheatUI(); saveCheats(); });
+$('cAim').addEventListener('change', e => { CHEAT.superAim = e.target.checked; saveCheats(); });
+$('cReset').addEventListener('click', () => { CHEAT.dmg = 1; CHEAT.luck = 1; CHEAT.superAim = false; syncCheatUI(); saveCheats(); });
+$('cBack').addEventListener('click', closeCheats);
+window.CHEAT = CHEAT;
 </script>
 </body>
 </html>
