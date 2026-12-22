@@ -12,6 +12,8 @@ export default defineConfig({
   // The game moved under /games/; keep the old link alive.
   redirects: {
     '/chess': '/games/chess/',
+    // Deadwater Estate was renamed Night City.
+    '/games/deadwater-estate': '/games/night-city/',
   },
   integrations: [sitemap()],
 });
