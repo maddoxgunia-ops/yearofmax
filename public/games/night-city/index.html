@@ -6731,7 +6731,9 @@ function netLocalReady() { NET.ready = true; if (NET.on) netSend({ t: 'hi', name
 function makeAvatar(name) {
   const obj = new THREE.Group(); obj.rotation.order = 'YXZ'; scene.add(obj);
   const rig = SOLDIER ? new GLBRig(null) : new ProcRig('player'); obj.add(rig.root);
-  rig.root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
+  // own copies of the materials: the local player's body shares them and hides them in first person
+  const own = m => { const c = m.clone(); c.colorWrite = true; c.depthWrite = true; if (c.color) c.color.lerp(new THREE.Color(0x3d8bff), 0.45); if (c.emissive) { c.emissive.setHex(0x0a2a66); c.emissiveIntensity = 0.6; } return c; };
+  rig.root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; o.material = Array.isArray(o.material) ? o.material.map(own) : own(o.material); } });
   const R = { name, obj, rig, guns: {}, pos: new V3(SITES.spawn.x, 0, SITES.spawn.z), tpos: new V3(SITES.spawn.x, 0, SITES.spawn.z), yaw: 0, tyaw: 0, pitch: 0, hs: 0, sp: false, st: 'stand', sl: false, state: 'alive', w: null, u: 0, downT: 0, hp: 100, got: false, lean: 0 };
   obj.visible = false;
   return R;
